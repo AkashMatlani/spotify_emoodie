@@ -27,7 +27,7 @@ app.use(cors({
     if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    return callback(new Error('Origin is not allowed by CORS'));
+    return callback(null, false);
   },
 }));
 app.use(express.json({ limit: '16kb' }));
