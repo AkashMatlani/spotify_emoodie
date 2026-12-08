@@ -1,73 +1,32 @@
 import 'package:dio/dio.dart';
-import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+/// Talks only to our own API. Spotify credentials live on the server and are
+/// never bundled into the Flutter web, Android, or iOS application.
 class SpotifyRepository {
-  static final SpotifyRepository _instance = SpotifyRepository._internal();
-  final Dio _dio = Dio();
-  String? _accessToken;
-  DateTime? _tokenExpiration;
+  static const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  factory SpotifyRepository() => _instance; // Singleton instance
+  final Dio _dio = Dio(
+    BaseOptions(
+      baseUrl: _apiBaseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 20),
+      headers: const {'Accept': 'application/json'},
+    ),
+  );
 
-  SpotifyRepository._internal() {
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) async {
-        if (_accessToken == null ||
-            _tokenExpiration == null ||
-            DateTime.now().isAfter(_tokenExpiration!)) {
-          await _refreshAccessToken();
-        }
-        options.headers['Authorization'] = 'Bearer $_accessToken';
-        return handler.next(options);
-      },
-      onError: (DioException e, handler) async {
-        if (e.response?.statusCode == 401) {
-          await _refreshAccessToken();
-          e.requestOptions.headers['Authorization'] = 'Bearer $_accessToken';
-          return handler.resolve(await _dio.fetch(e.requestOptions));
-        }
-        return handler.next(e);
-      },
-    ));
-  }
-
-  Future<String> _refreshAccessToken() async {
-    if (_accessToken != null &&
-        _tokenExpiration != null &&
-        DateTime.now().isBefore(_tokenExpiration!)) {
-      return _accessToken!;
-    }
-
-    try {
-      String clientId = dotenv.env['CLIENT_ID'] ?? '';
-      String clientSecret = dotenv.env['CLIENT_SECRET'] ?? '';
-      final response = await Dio().post(
-        'https://accounts.spotify.com/api/token',
-        options: Options(headers: {
-          'Authorization':
-              'Basic ${base64Encode(utf8.encode('$clientId:$clientSecret'))}',
-          'Content-Type': 'application/x-www-form-urlencoded',
-        }),
-        data: {'grant_type': 'client_credentials'},
+  Future<Response<dynamic>> search(String query, String type) {
+    if (_apiBaseUrl.isEmpty) {
+      throw StateError(
+        'API_BASE_URL is not configured. Run/build with '
+        '--dart-define=API_BASE_URL=https://your-api-host',
       );
-
-      _accessToken = response.data['access_token'];
-      _tokenExpiration =
-          DateTime.now().add(Duration(seconds: response.data['expires_in']));
-      return _accessToken!;
-    } catch (e) {
-      if (kDebugMode) {
-        print("Error fetching access token: $e");
-      }
-      return '';
     }
-  }
+    if (type != 'album' && type != 'artist') {
+      throw ArgumentError.value(type, 'type', 'Expected album or artist');
+    }
 
-  Future<Response> search(String query, String type) async {
-    return _dio.get(
-      'https://api.spotify.com/v1/search',
+    return _dio.get<dynamic>(
+      '/api/search',
       queryParameters: {'q': query, 'type': type},
     );
   }

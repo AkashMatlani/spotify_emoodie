@@ -1,89 +1,95 @@
-# Spotify eMoodie 
+# Spotify eMoodie
 
-## Description
+A Flutter Spotify-style search UI for albums and artists. The existing Material UI,
+grid/list presentation, and BLoC/Cubit state management are retained.
 
- Spotify eMoodie application is a cross-platform mobile application designed to Show Case design of UI simlar to spotify.It supports both Android and iOS platforms and offers features such as List and Grid data diplayed.
+## Architecture
 
----
+- Flutter (web, Android, iOS) -> this project's small Node API -> Spotify Web API.
+- Spotify Client ID and Client Secret are stored only by the API server.
+- The Flutter app receives search results through `/api/search`; it does not
+  request or store Spotify access tokens.
 
- ## 📸 Screenshots
+## 1. Run the API locally
 
-<p align="center">
-  <img src="assets/screenshots/album.jpeg" alt="Album List" width="180" height="350"/>
-  <img src="assets/screenshots/artist.jpeg" alt="Artist List" width="180" height="350"/>
-</p>
+Requirements: Node.js 18 or newer.
 
----
+```bash
+cd backend
+cp .env.example .env
+```
 
-## Features
+Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `backend/.env`
+using credentials from your Spotify developer dashboard.
 
-- Cross-platform support for Android and iOS
-- Grid & List feature
+```bash
+npm install
+npm start
+```
 
----
+The API listens on `http://localhost:3000`. Check
+`http://localhost:3000/health`.
 
-## Installation
+## 2. Run Flutter
 
-### Prerequisites
+From the repository root:
 
-- [Flutter](https://flutter.dev/docs/get-started/install) (for Flutter-based apps)
-- [Android Studio](https://developer.android.com/studio) or [Xcode](https://developer.apple.com/xcode/) for development
+```bash
+flutter pub get
+flutter devices
+```
 
-### Clone the Repository
+Web (Chrome):
 
-git clone https://github.com/AkashMatlani/spotify_emoodie
-cd your-repository
+```bash
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000
+```
 
-Android Setup
-1) Open the project in Android Studio.
-2) Set up an Android emulator or connect an Android device.
-3) Run the app
-4) flutter run
+Android emulator (the Android emulator reaches the host machine via 10.0.2.2):
 
-iOS Setup
-1) Open the ios folder in Xcode.
-2) Set up an iOS simulator or connect an iOS device.
-3) Run the app
-4) flutter run
+```bash
+flutter run -d <device-id> --dart-define=API_BASE_URL=http://10.0.2.2:3000
+```
 
+iOS simulator: use a deployed HTTPS API URL (or an HTTPS development tunnel).
+iOS App Transport Security blocks plain HTTP by default.
 
----   
+```bash
+flutter run -d <device-id> --dart-define=API_BASE_URL=https://YOUR-API-HOST
+```
 
-## Architectural Choices and Third-Party Packages
+For a physical Android device, use your computer's LAN IP address instead of
+`localhost` for a debug build. The Android debug manifest permits local HTTP
+for development only. Use HTTPS for release builds and for iOS.
 
-### Architectural Choices
+## 3. Build Flutter Web
 
-Our application is built using the following architectural principles:
-  **[Bloc](https://pub.dev/packages/flutter_bloc)**: 
-  - **Reason**: BLoC (Business Logic Component) is a pattern for managing state and separating business logic from UI components. It is a widely adopted state management solution that works well with streams and reactive programming.
-    
-### Third-Party Packages
+Use the publicly reachable HTTPS URL of your deployed API:
 
-Here is a list of third-party packages used in our project along with the reasons for their inclusion:
+```bash
+flutter build web --release --dart-define=API_BASE_URL=https://YOUR-API-HOST
+```
 
- **[Bloc](https://pub.dev/packages/flutter_bloc)**: 
-  - **Reason**: BLoC helps to create scalable and maintainable applications by organizing code into events, states, and business logic. It allows a clear separation of concerns between the UI and logic, making it easier to test and debug.
+The output is in `build/web/`.
 
-**[Dio](https://pub.dev/packages/dio)**: 
-  - **Reason**: Dio is a powerful and flexible HTTP client for Dart, providing robust support for network requests, interceptors, global configurations, and response handling. It simplifies API communication with features like request cancellation, retries, and custom adapters, making it an excellent choice for handling RESTful APIs efficiently.
+## 4. Deploy the API
 
-**[Connectivity Plus](https://pub.dev/packages/connectivity_plus)**: 
-  - **Reason**: Connectivity Plus allows apps to monitor network connectivity status, including Wi-Fi, mobile data, and offline modes. It helps developers handle real-time connection changes and implement offline-first strategies, improving app reliability and user experience.
+A Render Blueprint is provided in `render.yaml`. Create the service from that
+file and set the `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and
+`ALLOWED_ORIGINS` environment variables in the hosting dashboard.
+`ALLOWED_ORIGINS` is a comma-separated list of trusted web origins, e.g.
+`https://your-app.example.com`. Native mobile requests do not send a browser
+Origin header.
 
-**[Flutter DotEnv](https://pub.dev/packages/flutter_dotenv)**: 
-  - **Reason**: Helps manage environment variables securely by loading them from a .env file. This allows developers to keep sensitive data like API keys and configurations separate from the source code, improving security and maintainability.
-    
-### How to Add/Update Packages
+Then use the deployed API URL in the Flutter `--dart-define` command above.
+Do not put Spotify credentials in Flutter assets, `.env` files, or
+`--dart-define` values.
 
-To add or update packages in the project, follow these steps:
+## Notes
 
-1. **Add to `pubspec.yaml`**:
-   - Open the `pubspec.yaml` file and add the desired package under dependencies.
-
-2. **Install Packages**:
-   - Run `flutter pub get` in the terminal to fetch the new dependencies.
-
-3. **Update Usage**:
-   - Import the package into your Dart files and update the code to utilize the new functionality.
-
-
+- Browser connectivity is treated as an advisory online/offline signal. An
+  online network does not guarantee Spotify or the API is reachable; request
+  errors are still handled by the existing SearchBloc.
+- Spotify Client Credentials authentication is performed server-side and
+  access tokens are cached until shortly before expiry.
+- This change adds search compatibility only; it does not add audio playback.
