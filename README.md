@@ -51,14 +51,16 @@ Android emulator (the Android emulator reaches the host machine via 10.0.2.2):
 flutter run -d <device-id> --dart-define=API_BASE_URL=http://10.0.2.2:3000
 ```
 
-iOS simulator (the simulator can use the host loopback address):
+iOS simulator: use a deployed HTTPS API URL (or an HTTPS development tunnel).
+iOS App Transport Security blocks plain HTTP by default.
 
 ```bash
-flutter run -d <device-id> --dart-define=API_BASE_URL=http://localhost:3000
+flutter run -d <device-id> --dart-define=API_BASE_URL=https://YOUR-API-HOST
 ```
 
-For a physical phone/tablet, use your computer's LAN IP address instead of
-`localhost` and make sure the device can reach port 3000.
+For a physical Android device, use your computer's LAN IP address instead of
+`localhost` for a debug build. The Android debug manifest permits local HTTP
+for development only. Use HTTPS for release builds and for iOS.
 
 ## 3. Build Flutter Web
 
