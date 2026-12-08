@@ -5,7 +5,7 @@ import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
 import 'package:spotify_emoodie/main.dart';
 
 void main() {
-  testWidgets('renders the existing album and artist search UI',
+  testWidgets('renders the Material 3 album and artist search UI',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -17,9 +17,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Search'), findsOneWidget);
+    expect(find.text('Emoodie'), findsOneWidget);
+    expect(find.text('Find your next favourite.'), findsOneWidget);
     expect(find.text('Albums'), findsOneWidget);
     expect(find.text('Artists'), findsOneWidget);
-    expect(find.text('Artists or Albums..'), findsOneWidget);
+    expect(find.text('What do you want to listen to?'), findsOneWidget);
   });
 }
