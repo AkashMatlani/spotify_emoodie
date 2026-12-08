@@ -8,11 +8,23 @@ import 'package:spotify_emoodie/bloc/search_events.dart';
 import 'package:spotify_emoodie/bloc/search_state.dart';
 import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
 
-class SearchScreen extends StatelessWidget {
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key});
+
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   Timer? _debounce;
 
-  SearchScreen({super.key});
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,14 +38,18 @@ class SearchScreen extends StatelessWidget {
               color: Colors.white,
               fontSize: 25),
         )),
-        body: StreamBuilder<ConnectivityResult>(
-            stream: Connectivity()
-                .onConnectivityChanged
-                .map((results) => results.first),
+        body: StreamBuilder<List<ConnectivityResult>>(
+            // connectivity_plus reports a list on all supported platforms.
+            // "other" is used as an optimistic initial value so the UI is not
+            // disabled while the browser/device reports its first status.
+            stream: Connectivity().onConnectivityChanged,
+            initialData: const [ConnectivityResult.other],
             builder: (context, snapshot) {
-              bool isConnected = snapshot.hasData &&
-                  (snapshot.data == ConnectivityResult.mobile ||
-                      snapshot.data == ConnectivityResult.wifi);
+              final isConnected = snapshot.hasError ||
+                  (snapshot.data?.any(
+                        (result) => result != ConnectivityResult.none,
+                      ) ??
+                      true);
               return Column(children: [
                 if (!isConnected)
                   Container(
@@ -83,10 +99,11 @@ class SearchScreen extends StatelessWidget {
                                   hintStyle: TextStyle(color: Colors.black),
                                   border: InputBorder.none,
                                 ),
-                                onChanged: (query) => {
-                                      if (isConnected)
-                                        _onSearchChanged(context, query),
-                                    }),
+                                onChanged: (query) {
+                                  if (isConnected) {
+                                    _onSearchChanged(context, query);
+                                  }
+                                }),
                           )),
                       const SizedBox(height: 12),
                       BlocBuilder<SearchTypeCubit, String>(
