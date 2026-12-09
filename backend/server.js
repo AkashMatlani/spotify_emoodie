@@ -80,8 +80,8 @@ app.get('/api/search', async (req, res) => {
   const query = String(req.query.q || '').trim();
   const type = String(req.query.type || '');
   if (!query) return res.status(400).json({ error: 'Query parameter q is required.' });
-  if (!['album', 'artist'].includes(type)) {
-    return res.status(400).json({ error: 'type must be album or artist.' });
+  if (!['album', 'artist', 'track'].includes(type)) {
+    return res.status(400).json({ error: 'type must be album, artist or track.' });
   }
   if (query.length > 200) {
     return res.status(400).json({ error: 'Search query is too long.' });
