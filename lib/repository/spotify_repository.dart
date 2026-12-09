@@ -21,8 +21,8 @@ class SpotifyRepository {
         '--dart-define=API_BASE_URL=https://your-api-host',
       );
     }
-    if (type != 'album' && type != 'artist') {
-      throw ArgumentError.value(type, 'type', 'Expected album or artist');
+    if (!const {'album', 'artist', 'track'}.contains(type)) {
+      throw ArgumentError.value(type, 'type', 'Expected album, artist or track');
     }
 
     return _dio.get<dynamic>(
