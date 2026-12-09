@@ -7,6 +7,7 @@ import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_events.dart';
 import 'package:spotify_emoodie/bloc/search_state.dart';
 import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
+import 'package:spotify_emoodie/ui/preview_player_bar.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -18,6 +19,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   Timer? _debounce;
+  Map<String, dynamic>? _selectedTrack;
 
   @override
   void dispose() {
@@ -32,6 +34,12 @@ class _SearchScreenState extends State<SearchScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
+      bottomNavigationBar: _selectedTrack == null
+          ? null
+          : PreviewPlayerBar(
+              key: ValueKey(_selectedTrack!['id'] ?? _selectedTrack!['name']),
+              track: _selectedTrack!,
+            ),
       appBar: AppBar(
         titleSpacing: 24,
         title: Row(
@@ -210,14 +218,16 @@ class _SearchScreenState extends State<SearchScreen> {
                                 message: 'Try another track, artist or album name.',
                               );
                             }
-                            final selectedType = context.read<SearchTypeCubit>().state;
-                            if (selectedType == 'album') {
+                            if (state.type == 'album') {
                               return _AlbumResults(results: state.results);
                             }
-                            if (selectedType == 'artist') {
+                            if (state.type == 'artist') {
                               return _ArtistResults(results: state.results);
                             }
-                            return _TrackResults(results: state.results);
+                            return _TrackResults(
+                              results: state.results,
+                              onTrackSelected: (track) => setState(() => _selectedTrack = track),
+                            );
                           }
                           if (state is SearchError) {
                             return _MessageState(
@@ -394,9 +404,10 @@ class _ArtistResults extends StatelessWidget {
 }
 
 class _TrackResults extends StatelessWidget {
-  const _TrackResults({required this.results});
+  const _TrackResults({required this.results, required this.onTrackSelected});
 
   final List<dynamic> results;
+  final ValueChanged<Map<String, dynamic>> onTrackSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -423,6 +434,7 @@ class _TrackResults extends StatelessWidget {
           elevation: 0,
           color: Theme.of(context).colorScheme.surfaceContainer,
           child: ListTile(
+            onTap: () => onTrackSelected(item),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(7),
