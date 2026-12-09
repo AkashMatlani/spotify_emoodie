@@ -71,7 +71,11 @@ class _MusicDetailScreenState extends State<MusicDetailScreen> {
                     const Text('Could not load details. Please try again.'),
                     const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed: () => setState(() => _details = _loadDetails()),
+                      onPressed: () {
+                        setState(() {
+                          _details = _loadDetails();
+                        });
+                      },
                       icon: const Icon(Icons.refresh),
                       label: const Text('Retry'),
                     ),
