@@ -7,6 +7,8 @@ import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_events.dart';
 import 'package:spotify_emoodie/bloc/search_state.dart';
 import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
+import 'package:spotify_emoodie/ui/preview_player_bar.dart';
+import 'package:spotify_emoodie/ui/music_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -18,6 +20,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   Timer? _debounce;
+  Map<String, dynamic>? _selectedTrack;
 
   @override
   void dispose() {
@@ -32,6 +35,12 @@ class _SearchScreenState extends State<SearchScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
+      bottomNavigationBar: _selectedTrack == null
+          ? null
+          : PreviewPlayerBar(
+              key: ValueKey(_selectedTrack!['id'] ?? _selectedTrack!['name']),
+              track: _selectedTrack!,
+            ),
       appBar: AppBar(
         titleSpacing: 24,
         title: Row(
@@ -210,14 +219,22 @@ class _SearchScreenState extends State<SearchScreen> {
                                 message: 'Try another track, artist or album name.',
                               );
                             }
-                            final selectedType = context.read<SearchTypeCubit>().state;
-                            if (selectedType == 'album') {
-                              return _AlbumResults(results: state.results);
+                            if (state.type == 'album') {
+                              return _AlbumResults(
+                                results: state.results,
+                                onAlbumSelected: (album) => _openDetails(context, album, 'album'),
+                              );
                             }
-                            if (selectedType == 'artist') {
-                              return _ArtistResults(results: state.results);
+                            if (state.type == 'artist') {
+                              return _ArtistResults(
+                                results: state.results,
+                                onArtistSelected: (artist) => _openDetails(context, artist, 'artist'),
+                              );
                             }
-                            return _TrackResults(results: state.results);
+                            return _TrackResults(
+                              results: state.results,
+                              onTrackSelected: (track) => setState(() => _selectedTrack = track),
+                            );
                           }
                           if (state is SearchError) {
                             return _MessageState(
@@ -244,6 +261,12 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  void _openDetails(BuildContext context, Map<String, dynamic> item, String type) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MusicDetailScreen(item: item, type: type),
+    ));
+  }
+
   void _onSearchChanged(BuildContext context, String query) {
     setState(() {});
     _debounce?.cancel();
@@ -261,9 +284,10 @@ class _SearchScreenState extends State<SearchScreen> {
 }
 
 class _AlbumResults extends StatelessWidget {
-  const _AlbumResults({required this.results});
+  const _AlbumResults({required this.results, required this.onAlbumSelected});
 
   final List<dynamic> results;
+  final ValueChanged<Map<String, dynamic>> onAlbumSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -291,7 +315,9 @@ class _AlbumResults extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           elevation: 0,
           color: Theme.of(context).colorScheme.surfaceContainer,
-          child: Padding(
+          child: InkWell(
+            onTap: () => onAlbumSelected(item),
+            child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,6 +370,7 @@ class _AlbumResults extends StatelessWidget {
               ],
             ),
           ),
+          ),
         );
       },
     );
@@ -351,9 +378,10 @@ class _AlbumResults extends StatelessWidget {
 }
 
 class _ArtistResults extends StatelessWidget {
-  const _ArtistResults({required this.results});
+  const _ArtistResults({required this.results, required this.onArtistSelected});
 
   final List<dynamic> results;
+  final ValueChanged<Map<String, dynamic>> onArtistSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -372,6 +400,7 @@ class _ArtistResults extends StatelessWidget {
           elevation: 0,
           color: Theme.of(context).colorScheme.surfaceContainer,
           child: ListTile(
+            onTap: () => onArtistSelected(item),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: CircleAvatar(
               radius: 28,
@@ -394,9 +423,10 @@ class _ArtistResults extends StatelessWidget {
 }
 
 class _TrackResults extends StatelessWidget {
-  const _TrackResults({required this.results});
+  const _TrackResults({required this.results, required this.onTrackSelected});
 
   final List<dynamic> results;
+  final ValueChanged<Map<String, dynamic>> onTrackSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -423,6 +453,7 @@ class _TrackResults extends StatelessWidget {
           elevation: 0,
           color: Theme.of(context).colorScheme.surfaceContainer,
           child: ListTile(
+            onTap: () => onTrackSelected(item),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(7),
