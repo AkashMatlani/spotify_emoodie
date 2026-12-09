@@ -160,6 +160,11 @@ class _SearchScreenState extends State<SearchScreen> {
                               label: Text('Artists'),
                               icon: Icon(Icons.person_outline_rounded),
                             ),
+                            ButtonSegment(
+                              value: 'track',
+                              label: Text('Tracks'),
+                              icon: Icon(Icons.music_note_rounded),
+                            ),
                           ],
                           selected: {selectedType},
                           showSelectedIcon: false,
@@ -168,8 +173,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                   final type = selection.first;
                                   if (type == 'album') {
                                     context.read<SearchTypeCubit>().selectAlbum();
-                                  } else {
+                                  } else if (type == 'artist') {
                                     context.read<SearchTypeCubit>().selectArtist();
+                                  } else {
+                                    context.read<SearchTypeCubit>().selectTrack();
                                   }
                                   if (_controller.text.trim().isNotEmpty) {
                                     context.read<SearchBloc>().add(
@@ -200,13 +207,17 @@ class _SearchScreenState extends State<SearchScreen> {
                               return const _MessageState(
                                 icon: Icons.search_off_rounded,
                                 title: 'No results found',
-                                message: 'Try another artist or album name.',
+                                message: 'Try another track, artist or album name.',
                               );
                             }
                             final selectedType = context.read<SearchTypeCubit>().state;
-                            return selectedType == 'album'
-                                ? _AlbumResults(results: state.results)
-                                : _ArtistResults(results: state.results);
+                            if (selectedType == 'album') {
+                              return _AlbumResults(results: state.results);
+                            }
+                            if (selectedType == 'artist') {
+                              return _ArtistResults(results: state.results);
+                            }
+                            return _TrackResults(results: state.results);
                           }
                           if (state is SearchError) {
                             return _MessageState(
@@ -218,7 +229,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           return const _MessageState(
                             icon: Icons.headphones_rounded,
                             title: 'Your music journey starts here',
-                            message: 'Search for an album or artist to get started.',
+                            message: 'Search for a track, album or artist to get started.',
                           );
                         },
                       ),
@@ -382,6 +393,74 @@ class _ArtistResults extends StatelessWidget {
   }
 }
 
+class _TrackResults extends StatelessWidget {
+  const _TrackResults({required this.results});
+
+  final List<dynamic> results;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      padding: const EdgeInsets.only(bottom: 28),
+      itemCount: results.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final item = results[index] as Map<String, dynamic>;
+        final album = item['album'] as Map<String, dynamic>?;
+        final images = album?['images'] as List<dynamic>?;
+        final imageUrl = images != null && images.isNotEmpty
+            ? images.first['url'] as String?
+            : null;
+        final artists = (item['artists'] as List<dynamic>?)
+                ?.map((artist) => artist['name'].toString())
+                .join(', ') ??
+            'Unknown artist';
+        final durationMs = item['duration_ms'] as int? ?? 0;
+        final minutes = durationMs ~/ 60000;
+        final seconds = ((durationMs % 60000) ~/ 1000).toString().padLeft(2, '0');
+
+        return Card(
+          elevation: 0,
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(7),
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: imageUrl == null
+                    ? const _ArtworkPlaceholder()
+                    : Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const _ArtworkPlaceholder(),
+                      ),
+              ),
+            ),
+            title: Text(
+              item['name']?.toString() ?? 'Unknown track',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              artists + ' · ' + (album?['name']?.toString() ?? 'Single'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: Text(
+              '$minutes:$seconds',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 class _ArtworkPlaceholder extends StatelessWidget {
   const _ArtworkPlaceholder();
 

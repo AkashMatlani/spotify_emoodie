@@ -21,6 +21,7 @@ void main() {
     expect(find.text('Find your next favourite.'), findsOneWidget);
     expect(find.text('Albums'), findsOneWidget);
     expect(find.text('Artists'), findsOneWidget);
+    expect(find.text('Tracks'), findsOneWidget);
     expect(find.text('What do you want to listen to?'), findsOneWidget);
   });
 }
