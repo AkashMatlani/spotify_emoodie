@@ -1,13 +1,13 @@
 # Spotify eMoodie
 
-A Flutter Spotify-style search UI for albums and artists. The existing Material UI,
+A Flutter Spotify-style search UI for tracks, albums and artists. The existing Material UI,
 grid/list presentation, and BLoC/Cubit state management are retained.
 
 ## Architecture
 
 - Flutter (web, Android, iOS) -> this project's small Node API -> Spotify Web API.
 - Spotify Client ID and Client Secret are stored only by the API server.
-- The Flutter app receives search results through `/api/search`; it does not
+- The Flutter app receives track, album and artist search results through `/api/search`; it does not
   request or store Spotify access tokens.
 
 ## 1. Run the API locally
@@ -92,4 +92,4 @@ Do not put Spotify credentials in Flutter assets, `.env` files, or
   errors are still handled by the existing SearchBloc.
 - Spotify Client Credentials authentication is performed server-side and
   access tokens are cached until shortly before expiry.
-- This change adds search compatibility only; it does not add audio playback.
+- Track search is supported alongside album and artist search. Track results currently show artwork, artist, album and duration; audio playback and Spotify account login are not implemented yet.
