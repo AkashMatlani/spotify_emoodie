@@ -49,6 +49,12 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
     _player.onDurationChanged.listen((duration) {
       if (mounted) setState(() => _duration = duration);
     });
+
+    // Start a preview as soon as the user selects a track. Tracks without a
+    // Spotify preview remain selectable and can still be opened in Spotify.
+    if (_previewUrl != null && _previewUrl!.isNotEmpty) {
+      _playTrackAt(_currentIndex);
+    }
   }
 
   @override
