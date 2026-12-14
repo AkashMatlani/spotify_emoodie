@@ -237,7 +237,17 @@ class _SearchScreenState extends State<SearchScreen> {
                             }
                             return _TrackResults(
                               results: state.results,
-                              onTrackSelected: (track) => setState(() => _selectedTrack = track),
+                              onTrackSelected: (track) {
+                                final queue = state.results
+                                    .map((result) => Map<String, dynamic>.from(result as Map))
+                                    .toList();
+                                final index = queue.indexWhere((item) => item['id'] == track['id']);
+                                setState(() {
+                                  _playQueue = queue;
+                                  _selectedTrackIndex = index < 0 ? 0 : index;
+                                  _selectedTrack = track;
+                                });
+                              },
                             );
                           }
                           if (state is SearchError) {
