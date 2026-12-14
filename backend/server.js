@@ -110,6 +110,51 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
+
+async function spotifyGet(path) {
+  const token = await getSpotifyToken();
+  const response = await fetch('https://api.spotify.com/v1' + path, {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  const body = await response.json();
+  if (!response.ok) {
+    const error = new Error(body.error?.message || 'Spotify request failed.');
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}
+
+app.get('/api/albums/:id/tracks', async (req, res) => {
+  if (!/^[A-Za-z0-9]+$/.test(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid album ID.' });
+  }
+  try {
+    const data = await spotifyGet('/albums/' + encodeURIComponent(req.params.id) + '/tracks?limit=50');
+    return res.json(data);
+  } catch (error) {
+    console.error('Album detail request failed:', error.message);
+    return res.status(error.status || 502).json({ error: error.message || 'Unable to load album tracks.' });
+  }
+});
+
+app.get('/api/artists/:id', async (req, res) => {
+  if (!/^[A-Za-z0-9]+$/.test(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid artist ID.' });
+  }
+  try {
+    const id = encodeURIComponent(req.params.id);
+    const [artist, albums] = await Promise.all([
+      spotifyGet('/artists/' + id),
+      spotifyGet('/artists/' + id + '/albums?include_groups=album,single&limit=20'),
+    ]);
+    return res.json({ artist, albums: albums.items || [] });
+  } catch (error) {
+    console.error('Artist detail request failed:', error.message);
+    return res.status(error.status || 502).json({ error: error.message || 'Unable to load artist details.' });
+  }
+});
+
 app.listen(port, () => {
   console.log('Spotify eMoodie API listening on port ' + port);
 });

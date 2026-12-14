@@ -92,4 +92,5 @@ Do not put Spotify credentials in Flutter assets, `.env` files, or
   errors are still handled by the existing SearchBloc.
 - Spotify Client Credentials authentication is performed server-side and
   access tokens are cached until shortly before expiry.
-- Track search is supported alongside album and artist search. Track results currently show artwork, artist, album and duration; audio playback and Spotify account login are not implemented yet.
+- Track search is supported alongside album and artist search. Track results show artwork, artist, album and duration.
+- Selecting a track opens the in-app preview player. It plays a preview only when Spotify supplies a `preview_url`; availability is not guaranteed. Users can open the full track in Spotify. This is not full Spotify streaming or Spotify account login.
