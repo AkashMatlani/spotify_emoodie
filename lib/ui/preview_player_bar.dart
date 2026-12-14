@@ -36,7 +36,7 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
   void initState() {
     super.initState();
     _queue = widget.queue.isEmpty ? [widget.track] : widget.queue;
-    _currentIndex = widget.initialIndex.clamp(0, _queue.length - 1);
+    _currentIndex = widget.initialIndex.clamp(0, _queue.length - 1).toInt();
     _player.onPlayerComplete.listen((_) {
       if (_currentIndex < _queue.length - 1) _playTrackAt(_currentIndex + 1);
     });
