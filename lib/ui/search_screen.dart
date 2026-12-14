@@ -21,6 +21,8 @@ class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   Timer? _debounce;
   Map<String, dynamic>? _selectedTrack;
+  List<Map<String, dynamic>> _playQueue = [];
+  int _selectedTrackIndex = 0;
 
   @override
   void dispose() {
@@ -40,6 +42,8 @@ class _SearchScreenState extends State<SearchScreen> {
           : PreviewPlayerBar(
               key: ValueKey(_selectedTrack!['id'] ?? _selectedTrack!['name']),
               track: _selectedTrack!,
+              queue: _playQueue,
+              initialIndex: _selectedTrackIndex,
             ),
       appBar: AppBar(
         titleSpacing: 24,
