@@ -16,6 +16,8 @@ class _MusicDetailScreenState extends State<MusicDetailScreen> {
   final SpotifyRepository _repository = SpotifyRepository();
   late Future<Map<String, dynamic>> _details;
   Map<String, dynamic>? _selectedTrack;
+  List<Map<String, dynamic>> _playQueue = [];
+  int _selectedTrackIndex = 0;
 
   @override
   void initState() {
@@ -51,6 +53,8 @@ class _MusicDetailScreenState extends State<MusicDetailScreen> {
           : PreviewPlayerBar(
               key: ValueKey(_selectedTrack!['id'] ?? _selectedTrack!['name']),
               track: _selectedTrack!,
+              queue: _playQueue,
+              initialIndex: _selectedTrackIndex,
             ),
       appBar: AppBar(title: Text(isAlbum ? 'Album' : 'Artist')),
       body: FutureBuilder<Map<String, dynamic>>(
@@ -160,7 +164,11 @@ class _MusicDetailScreenState extends State<MusicDetailScreen> {
             title: Text(track['name']?.toString() ?? 'Unknown track', maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(_artistNames(track['artists'])),
             trailing: Text(time),
-            onTap: () => setState(() => _selectedTrack = track),
+            onTap: () => setState(() {
+              _playQueue = tracks.map((value) => Map<String, dynamic>.from(value as Map)).toList();
+              _selectedTrackIndex = entry.key;
+              _selectedTrack = track;
+            }),
           );
         }),
       ],
