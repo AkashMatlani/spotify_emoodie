@@ -4,9 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Compact preview player. Spotify preview URLs are optional and may be absent.
 class PreviewPlayerBar extends StatefulWidget {
-  const PreviewPlayerBar({super.key, required this.track});
+  const PreviewPlayerBar({super.key, required this.track, this.queue = const [] , this.initialIndex = 0});
 
   final Map<String, dynamic> track;
+  final List<Map<String, dynamic>> queue;
+  final int initialIndex;
 
   @override
   State<PreviewPlayerBar> createState() => _PreviewPlayerBarState();
@@ -19,17 +21,25 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
   Duration _duration = Duration.zero;
   bool _loading = false;
   String? _error;
+  late List<Map<String, dynamic>> _queue;
+  late int _currentIndex;
 
-  String? get _previewUrl => widget.track['preview_url'] as String?;
+  Map<String, dynamic> get _currentTrack => _queue.isNotEmpty ? _queue[_currentIndex] : widget.track;
+  String? get _previewUrl => _currentTrack['preview_url'] as String?;
 
   String? get _spotifyUrl {
-    final external = widget.track['external_urls'] as Map<String, dynamic>?;
+    final external = _currentTrack['external_urls'] as Map<String, dynamic>?;
     return external?['spotify'] as String?;
   }
 
   @override
   void initState() {
     super.initState();
+    _queue = widget.queue.isEmpty ? [widget.track] : widget.queue;
+    _currentIndex = widget.initialIndex.clamp(0, _queue.length - 1);
+    _player.onPlayerComplete.listen((_) {
+      if (_currentIndex < _queue.length - 1) _playTrackAt(_currentIndex + 1);
+    });
     _player.onPlayerStateChanged.listen((state) {
       if (mounted) setState(() => _playerState = state);
     });
@@ -68,6 +78,26 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
     }
   }
 
+  Future<void> _playTrackAt(int index) async {
+    if (index < 0 || index >= _queue.length) return;
+    setState(() {
+      _currentIndex = index;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _error = null;
+      _loading = true;
+    });
+    try {
+      await _player.stop();
+      final url = _previewUrl;
+      if (url != null && url.isNotEmpty) await _player.play(UrlSource(url));
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Preview could not be played.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _openInSpotify() async {
     final url = _spotifyUrl;
     if (url == null) return;
@@ -78,12 +108,12 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final name = widget.track['name']?.toString() ?? 'Unknown track';
-    final artists = (widget.track['artists'] as List<dynamic>?)
+    final name = _currentTrack['name']?.toString() ?? 'Unknown track';
+    final artists = (_currentTrack['artists'] as List<dynamic>?)
             ?.map((artist) => artist['name'].toString())
             .join(', ') ??
         'Unknown artist';
-    final album = widget.track['album'] as Map<String, dynamic>?;
+    final album = _currentTrack['album'] as Map<String, dynamic>?;
     final images = album?['images'] as List<dynamic>?;
     final artwork = images != null && images.isNotEmpty
         ? images.first['url'] as String?
@@ -150,6 +180,11 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Previous track',
+                    onPressed: _currentIndex > 0 && !_loading ? () => _playTrackAt(_currentIndex - 1) : null,
+                    icon: const Icon(Icons.skip_previous_rounded),
+                  ),
+                  IconButton(
                     tooltip: hasPreview
                         ? (_playerState == PlayerState.playing ? 'Pause preview' : 'Play preview')
                         : 'Preview unavailable',
@@ -162,6 +197,13 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
                             ? Icons.pause_circle_filled_rounded
                             : Icons.play_circle_fill_rounded,
                             size: 34),
+                  ),
+                  IconButton(
+                    tooltip: 'Next track',
+                    onPressed: _currentIndex < _queue.length - 1 && !_loading
+                        ? () => _playTrackAt(_currentIndex + 1)
+                        : null,
+                    icon: const Icon(Icons.skip_next_rounded),
                   ),
                   IconButton(
                     tooltip: 'Open in Spotify',
