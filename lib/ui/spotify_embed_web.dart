@@ -51,7 +51,7 @@ class _SpotifyEmbedViewState extends State<SpotifyEmbedView> {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: isPlaylist ? 352 : 152,
+      height: widget.isPlaylist ? 352 : 152,
       child: HtmlElementView(viewType: _viewType),
     );
   }
