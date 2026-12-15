@@ -33,9 +33,10 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
 
   String? get _spotifyUrl {
     final external = _currentTrack['external_urls'] as Map<String, dynamic>?;
+    final isPlaylist = _currentTrack['type'] == 'playlist';
     return external?['spotify'] as String? ??
         ((_currentTrack['id']?.toString().isNotEmpty ?? false)
-            ? 'https://open.spotify.com/track/${_currentTrack['id']}'
+            ? 'https://open.spotify.com/${isPlaylist ? 'playlist' : 'track'}/${_currentTrack['id']}'
             : null);
   }
 
@@ -126,6 +127,7 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
             .join(', ') ??
         'Unknown artist';
     final trackId = _currentTrack['id']?.toString() ?? '';
+    final isPlaylist = _currentTrack['type'] == 'playlist';
 
     return Material(
       color: colors.surfaceContainer,
@@ -167,6 +169,7 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
                   child: SpotifyEmbedView(
                     key: ValueKey('spotify-embed-$trackId'),
                     trackId: trackId,
+                    playlistId: isPlaylist ? trackId : null,
                   ),
                 )
               else
