@@ -1,10 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
-import 'package:spotify_emoodie/ui/search_screen.dart';
-import 'package:spotify_emoodie/ui/spotify_auth_gate.dart';
+import 'package:spotify_emoodie/ui/emoodie_auth_gate.dart';
 
 void main() {
   runApp(
@@ -67,7 +65,7 @@ class MyApp extends StatelessWidget {
           circularTrackColor: Color(0xFF29332C),
         ),
       ),
-      home: kIsWeb ? const SpotifyAuthGate() : const SearchScreen(),
+      home: const EmoodieAuthGate(),
     );
   }
 }
