@@ -11,7 +11,9 @@ import 'package:spotify_emoodie/ui/preview_player_bar.dart';
 import 'package:spotify_emoodie/ui/music_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.spotifyProfile});
+
+  final Map<String, dynamic>? spotifyProfile;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -55,6 +57,21 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
         actions: [
+          if (widget.spotifyProfile?['display_name'] != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Center(
+                child: Text(
+                  'HI, ${widget.spotifyProfile!['display_name']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 24),
             child: Center(

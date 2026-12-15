@@ -1,6 +1,10 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'spotify_embed_stub.dart'
+    if (dart.library.html) 'spotify_embed_web.dart';
 
 /// Compact preview player. Spotify preview URLs are optional and may be absent.
 class PreviewPlayerBar extends StatefulWidget {
@@ -29,7 +33,10 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
 
   String? get _spotifyUrl {
     final external = _currentTrack['external_urls'] as Map<String, dynamic>?;
-    return external?['spotify'] as String?;
+    return external?['spotify'] as String? ??
+        ((_currentTrack['id']?.toString().isNotEmpty ?? false)
+            ? 'https://open.spotify.com/track/${_currentTrack['id']}'
+            : null);
   }
 
   @override
@@ -111,8 +118,77 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
     if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Widget _buildWebPlayer(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final name = _currentTrack['name']?.toString() ?? 'Unknown track';
+    final artists = (_currentTrack['artists'] as List<dynamic>?)
+            ?.map((artist) => artist['name'].toString())
+            .join(', ') ??
+        'Unknown artist';
+    final trackId = _currentTrack['id']?.toString() ?? '';
+
+    return Material(
+      color: colors.surfaceContainer,
+      elevation: 12,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(artists, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                )),
+                      ],
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _spotifyUrl == null ? null : _openInSpotify,
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    label: const Text('Open Spotify'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (trackId.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SpotifyEmbedView(
+                    key: ValueKey('spotify-embed-$trackId'),
+                    trackId: trackId,
+                  ),
+                )
+              else
+                const Text('Spotify did not provide a track ID for this item.'),
+              const SizedBox(height: 6),
+              Text(
+                'Playback is provided by Spotify. Sign in there to access the listening options available to your account.',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) return _buildWebPlayer(context);
+
     final colors = Theme.of(context).colorScheme;
     final name = _currentTrack['name']?.toString() ?? 'Unknown track';
     final artists = (_currentTrack['artists'] as List<dynamic>?)
