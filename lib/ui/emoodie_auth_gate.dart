@@ -117,7 +117,7 @@ class _EmoodieAuthScreenState extends State<_EmoodieAuthScreen> {
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 8),
-                      Text('Sign in to save favourites and keep your music journey in one place.',
+                      Text('Sign in to access your Emoodie music discovery experience.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
                       const SizedBox(height: 24),
