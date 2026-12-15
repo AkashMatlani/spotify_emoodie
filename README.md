@@ -5,6 +5,11 @@ grid/list presentation, and BLoC/Cubit state management are retained.
 
 ## Architecture
 
+- Emoodie email/password signup and login work independently of Spotify. Passwords are bcrypt-hashed and users are stored in `backend/data/users.json` for local development.
+- The home screen includes verified Spotify mood playlists (Happy, Sad, Chill, Focus and Workout) using Spotify's official playlist embeds. Spotify login happens within Spotify's own player when requested; Emoodie does not collect Spotify passwords.
+
+
+
 - Flutter (web, Android, iOS) -> this project's small Node API -> Spotify Web API.
 - Spotify Client ID and Client Secret are stored only by the API server.
 - The Flutter app receives track, album and artist search results through `/api/search`; it does not
@@ -92,7 +97,7 @@ Do not put Spotify credentials in Flutter assets, `.env` files, or
   errors are still handled by the existing SearchBloc.
 - Spotify Client Credentials authentication is performed server-side and
   access tokens are cached until shortly before expiry.
-- Track search is supported alongside album and artist search. Track results show artwork, artist, album and duration.
-- On Flutter Web, selecting a mood loads Spotify's official playlist Embed in the player area. Spotify controls playback; Free users may have account-specific listening and skip restrictions. The embed does not bypass Spotify Free restrictions.
+- The search field and album/artist/track views are retained for eligible Spotify Web API accounts. The current Spotify Personal developer tier requires the app owner to have Premium and permits only the owner plus up to five authorised users. If API access is blocked, use the mood playlists above.
+- On Flutter Web, selecting a mood loads Spotify's official playlist Embed in the player area. On Android/iOS, mood selections open the matching playlist in Spotify. Spotify controls playback; Free users may have account-specific listening and skip restrictions. The embed does not bypass Spotify Free restrictions.
 - On Android and iOS, the existing in-app player plays a short preview only when Spotify supplies a `preview_url`; preview availability is not guaranteed. Users can open the full track in Spotify.
 - The Web Playback SDK is not used because Spotify requires Premium for it. The Web app uses Spotify Embeds instead.
