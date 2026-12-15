@@ -151,9 +151,7 @@ class _SpotifyAuthGateState extends State<SpotifyAuthGate> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (profile != null) {
-      return SearchScreen(
-        // The profile is shown in the welcome panel on the authenticated entry.
-      );
+      return SearchScreen(spotifyProfile: profile);
     }
 
     return Scaffold(
