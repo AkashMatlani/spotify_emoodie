@@ -27,7 +27,7 @@ npm install
 npm start
 ```
 
-The API listens on `http://localhost:3000`. Check
+The API creates `backend/data/users.json` on first startup for local development. Do not commit this file; for production, use a managed database and configure a strong `JWT_SECRET`. The API listens on `http://localhost:3000`. Check
 `http://localhost:3000/health`.
 
 ## 2. Run Flutter
@@ -42,7 +42,7 @@ flutter devices
 Web (Chrome):
 
 ```bash
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000
+flutter run -d chrome --web-hostname=127.0.0.1 --web-port=7357 --dart-define=API_BASE_URL=http://localhost:3000
 ```
 
 Android emulator (the Android emulator reaches the host machine via 10.0.2.2):
@@ -93,6 +93,6 @@ Do not put Spotify credentials in Flutter assets, `.env` files, or
 - Spotify Client Credentials authentication is performed server-side and
   access tokens are cached until shortly before expiry.
 - Track search is supported alongside album and artist search. Track results show artwork, artist, album and duration.
-- On Flutter Web, selecting a track loads Spotify's official track Embed in the player area. Spotify controls the playback experience and may require the listener to sign in; available listening and skip behavior depend on the listener's Spotify account and Spotify's own rules. The embed does not bypass Spotify Free restrictions.
+- On Flutter Web, selecting a mood loads Spotify's official playlist Embed in the player area. Spotify controls playback; Free users may have account-specific listening and skip restrictions. The embed does not bypass Spotify Free restrictions.
 - On Android and iOS, the existing in-app player plays a short preview only when Spotify supplies a `preview_url`; preview availability is not guaranteed. Users can open the full track in Spotify.
 - The Web Playback SDK is not used because Spotify requires Premium for it. The Web app uses Spotify Embeds instead.
