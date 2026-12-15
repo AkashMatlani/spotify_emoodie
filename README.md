@@ -1,103 +1,69 @@
-# Spotify eMoodie
+# Emoodie
 
-A Flutter music discovery app for tracks, albums and artists, with Spotify playback embeds on Web. The existing Material UI,
-grid/list presentation, and BLoC/Cubit state management are retained.
+Flutter music discovery app with Emoodie email/password accounts and Spotify's official playlist embeds.
 
-## Architecture
+## What works without Spotify Web API access
 
-- Emoodie email/password signup and login work independently of Spotify. Passwords are bcrypt-hashed and users are stored in `backend/data/users.json` for local development.
-- The home screen includes verified Spotify mood playlists (Happy, Sad, Chill, Focus and Workout) using Spotify's official playlist embeds. Spotify login happens within Spotify's own player when requested; Emoodie does not collect Spotify passwords.
+- Create an Emoodie account and log in with email and password.
+- Passwords are hashed with bcrypt on the Node API; sessions use signed JWTs.
+- The API stores local development accounts in `backend/data/users.json` (ignored by Git).
+- Choose a mood: Happy, Sad, Chill, Focus or Workout.
+- On Flutter Web, mood selections load Spotify's official playlist embed.
+- On Android/iOS, mood selections open the matching playlist in the Spotify app.
+- Spotify handles its own sign-in and playback controls. Emoodie never asks for a Spotify password.
 
+## Spotify API limitation
 
+Live Spotify catalogue search and album/artist details still use the Spotify Web API. Spotify's Personal developer tier requires the app owner to have Premium and limits access to the owner plus up to five authorised users. If the developer account is blocked, the mood playlists remain available but live catalogue search does not. Spotify embeds do not bypass Spotify Free playback or skip limits.
 
-- Flutter (web, Android, iOS) -> this project's small Node API -> Spotify Web API.
-- Spotify Client ID and Client Secret are stored only by the API server.
-- The Flutter app receives track, album and artist search results through `/api/search`; it does not
-  request or store Spotify access tokens.
-
-## 1. Run the API locally
+## 1. Start the backend (Windows PowerShell)
 
 Requirements: Node.js 18 or newer.
 
-```bash
-cd backend
-cp .env.example .env
-```
-
-Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `backend/.env`
-using credentials from your Spotify developer dashboard.
-
-```bash
+```powershell
+cd D:\spotify_eMoodie\backend
 npm install
 npm start
 ```
 
-The API creates `backend/data/users.json` on first startup for local development. Do not commit this file; for production, use a managed database and configure a strong `JWT_SECRET`. The API listens on `http://localhost:3000`. Check
-`http://localhost:3000/health`.
+The API listens on `http://localhost:3000`. Check `http://localhost:3000/health`.
 
-## 2. Run Flutter
+For local development, the API creates `backend/data/users.json` automatically. Before deploying, set a strong random `JWT_SECRET` environment variable and use a managed database rather than the local JSON file.
 
-From the repository root:
+## 2. Start Flutter Web (Windows PowerShell)
 
-```bash
+Open a second PowerShell window:
+
+```powershell
+cd D:\spotify_eMoodie
 flutter pub get
-flutter devices
-```
-
-Web (Chrome):
-
-```bash
 flutter run -d chrome --web-hostname=127.0.0.1 --web-port=7357 --dart-define=API_BASE_URL=http://localhost:3000
 ```
 
-Android emulator (the Android emulator reaches the host machine via 10.0.2.2):
+No Spotify Client ID or Client Secret is required to sign up, log in, or play the mood playlist embeds.
 
-```bash
+## 3. Android
+
+For the Android emulator, use the host machine address:
+
+```powershell
 flutter run -d <device-id> --dart-define=API_BASE_URL=http://10.0.2.2:3000
 ```
 
-iOS simulator: use a deployed HTTPS API URL (or an HTTPS development tunnel).
-iOS App Transport Security blocks plain HTTP by default.
+For a physical Android device, use your computer's LAN IP address. Use HTTPS for release builds and production.
 
-```bash
-flutter run -d <device-id> --dart-define=API_BASE_URL=https://YOUR-API-HOST
-```
+## 4. Deploy
 
-For a physical Android device, use your computer's LAN IP address instead of
-`localhost` for a debug build. The Android debug manifest permits local HTTP
-for development only. Use HTTPS for release builds and for iOS.
+A Render Blueprint is provided in `render.yaml`. Configure `JWT_SECRET` and `ALLOWED_ORIGINS` in the hosting dashboard. Only configure Spotify Web API credentials if your Spotify developer account has the required access.
 
-## 3. Build Flutter Web
+Build Flutter Web using your deployed API URL:
 
-Use the publicly reachable HTTPS URL of your deployed API:
-
-```bash
+```powershell
 flutter build web --release --dart-define=API_BASE_URL=https://YOUR-API-HOST
 ```
 
-The output is in `build/web/`.
-
-## 4. Deploy the API
-
-A Render Blueprint is provided in `render.yaml`. Create the service from that
-file and set the `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and
-`ALLOWED_ORIGINS` environment variables in the hosting dashboard.
-`ALLOWED_ORIGINS` is a comma-separated list of trusted web origins, e.g.
-`https://your-app.example.com`. Native mobile requests do not send a browser
-Origin header.
-
-Then use the deployed API URL in the Flutter `--dart-define` command above.
-Do not put Spotify credentials in Flutter assets, `.env` files, or
-`--dart-define` values.
-
 ## Notes
 
-- Browser connectivity is treated as an advisory online/offline signal. An
-  online network does not guarantee Spotify or the API is reachable; request
-  errors are still handled by the existing SearchBloc.
-- Spotify Client Credentials authentication is performed server-side and
-  access tokens are cached until shortly before expiry.
-- The search field and album/artist/track views are retained for eligible Spotify Web API accounts. The current Spotify Personal developer tier requires the app owner to have Premium and permits only the owner plus up to five authorised users. If API access is blocked, use the mood playlists above.
-- On Flutter Web, selecting a mood loads Spotify's official playlist Embed in the player area. On Android/iOS, mood selections open the matching playlist in Spotify. Spotify controls playback; Free users may have account-specific listening and skip restrictions. The embed does not bypass Spotify Free restrictions.
-- On Android and iOS, the existing in-app player plays a short preview only when Spotify supplies a `preview_url`; preview availability is not guaranteed. Users can open the full track in Spotify.
-- The Web Playback SDK is not used because Spotify requires Premium for it. The Web app uses Spotify Embeds instead.
+- The existing search UI remains in place for accounts with Spotify Web API access. When Spotify blocks API access, Emoodie displays a message directing users to the mood playlists.
+- On Web, Spotify embeds provide playback within Emoodie. Spotify may ask the listener to sign in, and playback/skip options are controlled by Spotify and the listener's account.
+- On Android/iOS, Emoodie opens the playlist in Spotify; it does not stream full Spotify tracks inside its own native audio player.
