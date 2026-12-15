@@ -148,12 +148,29 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Search millions of tracks, albums and artists.',
+                      'Search music or choose a mood to start listening.',
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
+                    Text('PLAY BY MOOD', style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant, letterSpacing: 1.3, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 42,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          _MoodChip(label: '😊 Happy', onPressed: () => _playMoodPlaylist('Mood Booster', '37i9dQZF1DX3rxVfibe1L0')),
+                          _MoodChip(label: '💙 Sad', onPressed: () => _playMoodPlaylist('Life Sucks', '37i9dQZF1DX3YSRoSdA634')),
+                          _MoodChip(label: '🌙 Chill', onPressed: () => _playMoodPlaylist('Chill Hits', '37i9dQZF1DX4WYpdgoIcn6')),
+                          _MoodChip(label: '🎯 Focus', onPressed: () => _playMoodPlaylist('Deep Focus', '37i9dQZF1DWZeKCadgRdKQ')),
+                          _MoodChip(label: '🔥 Workout', onPressed: () => _playMoodPlaylist('Beast Mode', '37i9dQZF1DX76Wlfdnj7AP')),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     TextField(
                       controller: _controller,
                       enabled: isConnected,
@@ -306,6 +323,20 @@ class _SearchScreenState extends State<SearchScreen> {
         },
       ),
     );
+  }
+
+  void _playMoodPlaylist(String name, String playlistId) {
+    setState(() {
+      _selectedTrack = {
+        'id': playlistId,
+        'type': 'playlist',
+        'name': name,
+        'artists': <Map<String, dynamic>>[],
+        'external_urls': {'spotify': 'https://open.spotify.com/playlist/$playlistId'},
+      };
+      _playQueue = [_selectedTrack!];
+      _selectedTrackIndex = 0;
+    });
   }
 
   void _openDetails(BuildContext context, Map<String, dynamic> item, String type) {
@@ -599,4 +630,16 @@ class _MessageState extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MoodChip extends StatelessWidget {
+  const _MoodChip({required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: ActionChip(label: Text(label), onPressed: onPressed),
+  );
 }
