@@ -46,3 +46,4 @@ app.*.map.json
 .env
 backend/.env
 backend/node_modules/
+\n# Local Emoodie account database\nbackend/data/\nbackend/*.tmp\n
