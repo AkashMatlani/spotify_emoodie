@@ -128,16 +128,6 @@ class _EmoodieAuthScreenState extends State<_EmoodieAuthScreen> {
     }
   }
 
-  Future<void> _openSpotify() async {
-    const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
-    if (apiBaseUrl.isEmpty) {
-      setState(() => _error = 'API_BASE_URL is missing. Start Emoodie with the backend URL.');
-      return;
-    }
-    final platform = kIsWeb ? 'web' : 'android';
-    final uri = Uri.parse('$apiBaseUrl/api/spotify/login?platform=$platform');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
 
   @override
   Widget build(BuildContext context) {
