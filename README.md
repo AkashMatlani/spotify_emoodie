@@ -62,7 +62,7 @@ flutter pub get
 flutter run -d <device-id> --dart-define=API_BASE_URL=http://10.0.2.2:3000
 ```
 
-The Android OAuth callback uses the `emoodie://spotify-callback` deep link registered in AndroidManifest.xml. A physical Android device must be able to reach the backend using your computer's LAN IP, and the same reachable backend URL must be supplied as API_BASE_URL.
+The Android OAuth callback uses the `emoodie://spotify-callback` deep link registered in AndroidManifest.xml. For local Android testing, expose your backend through an HTTPS tunnel (for example, a temporary development tunnel), register that HTTPS callback URL in Spotify Dashboard, and set `SPOTIFY_REDIRECT_URI` to it. Set `API_BASE_URL` to the backend address reachable by the Android device (the emulator normally uses `http://10.0.2.2:3000`). A physical Android device must use your computer's LAN IP for `API_BASE_URL`.
 
 ## Spotify playback limits
 
