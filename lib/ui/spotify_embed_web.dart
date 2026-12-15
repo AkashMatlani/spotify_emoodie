@@ -36,7 +36,7 @@ class _SpotifyEmbedViewState extends State<SpotifyEmbedView> {
         ..title = 'Spotify player'
         ..allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
         ..allowFullscreen = true
-        ..loading = 'lazy'
+        ..setAttribute('loading', 'lazy')
         ..width = '100%'
         ..height = '152'
         ..style.border = '0'
