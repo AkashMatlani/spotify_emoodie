@@ -126,7 +126,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           if (widget.onConnectSpotify != null)
-            IconButton(tooltip: 'Connect Spotify', onPressed: widget.onConnectSpotify, icon: const Icon(Icons.link_rounded)),
+            TextButton.icon(onPressed: widget.onConnectSpotify, icon: const Icon(Icons.link_rounded), label: const Text('Connect Spotify')),
           if (widget.onLogout != null)
             IconButton(
               tooltip: 'Log out',
