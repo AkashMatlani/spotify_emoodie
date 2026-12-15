@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:spotify_emoodie/repository/auth_repository.dart';
@@ -14,11 +17,43 @@ class _EmoodieAuthGateState extends State<EmoodieAuthGate> {
   final AuthRepository _auth = AuthRepository();
   Map<String, dynamic>? _user;
   bool _loading = true;
+  String? _spotifyStatus;
+  StreamSubscription<Uri>? _linkSubscription;
+  static const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   @override
   void initState() {
     super.initState();
     _restore();
+    _listenForSpotifyReturn();
+  }
+
+  Future<void> _listenForSpotifyReturn() async {
+    if (kIsWeb) {
+      final status = Uri.base.queryParameters['spotify'];
+      if (status != null) _handleSpotifyStatus(status);
+      return;
+    }
+    final links = AppLinks();
+    final initial = await links.getInitialLink();
+    if (initial != null && initial.scheme == 'emoodie') _handleSpotifyStatus(initial.queryParameters['status'] ?? 'unavailable');
+    _linkSubscription = links.uriLinkStream.listen((uri) {
+      if (uri.scheme == 'emoodie' && uri.host == 'spotify-callback') {
+        _handleSpotifyStatus(uri.queryParameters['status'] ?? 'unavailable');
+      }
+    });
+  }
+
+  void _handleSpotifyStatus(String status) {
+    if (!mounted) return;
+    setState(() => _spotifyStatus = status);
+  }
+
+  Future<void> _startSpotifyConnect() async {
+    if (_apiBaseUrl.isEmpty) return;
+    final platform = kIsWeb ? 'web' : 'android';
+    final uri = Uri.parse('$_apiBaseUrl/api/spotify/login?platform=$platform');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _restore() async {
@@ -34,6 +69,12 @@ class _EmoodieAuthGateState extends State<EmoodieAuthGate> {
     if (mounted) setState(() => _user = user);
   }
 
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> _logout() async {
     await _auth.logout();
     if (mounted) setState(() => _user = null);
@@ -42,7 +83,7 @@ class _EmoodieAuthGateState extends State<EmoodieAuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_user != null) return SearchScreen(userEmail: _user!['email']?.toString(), onLogout: _logout);
+    if (_user != null) return SearchScreen(userEmail: _user!['email']?.toString(), onLogout: _logout, onConnectSpotify: _startSpotifyConnect, spotifyStatus: _spotifyStatus);
     return _EmoodieAuthScreen(auth: _auth, onSignedIn: _signedIn);
   }
 }
@@ -87,10 +128,6 @@ class _EmoodieAuthScreenState extends State<_EmoodieAuthScreen> {
     }
   }
 
-  Future<void> _openSpotify() async {
-    final uri = Uri.parse('https://open.spotify.com/');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,14 +198,8 @@ class _EmoodieAuthScreenState extends State<_EmoodieAuthScreen> {
                         onPressed: _busy ? null : () => setState(() { _isSignup = !_isSignup; _error = null; }),
                         child: Text(_isSignup ? 'Already have an account? Log in' : 'New to Emoodie? Create an account'),
                       ),
-                      const Divider(height: 28),
-                      OutlinedButton.icon(
-                        onPressed: _openSpotify,
-                        icon: const Icon(Icons.open_in_new_rounded),
-                        label: const Text('Open Spotify to sign in and listen'),
-                      ),
                       const SizedBox(height: 8),
-                      Text('Spotify playback is provided by its official player. Spotify Free accounts remain subject to Spotify playback limits.',
+                      Text('After you sign in, connect your Spotify account from the Emoodie home page.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
                     ],

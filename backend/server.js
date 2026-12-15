@@ -96,6 +96,68 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
   return res.json({ user: { id: user.id, email: user.email } });
 });
 
+
+// Spotify account authorization. The Client Secret stays on this server.
+// The returned access token is deliberately not used for catalogue/playback APIs:
+// those remain subject to Spotify developer-tier and account restrictions.
+const spotifyRedirectUri = process.env.SPOTIFY_REDIRECT_URI || `http://127.0.0.1:${port}/api/spotify/callback`;
+const webAppUrl = process.env.EMOODIE_WEB_URL || 'http://127.0.0.1:7357/';
+function spotifyReturn(platform, status) {
+  if (platform === 'android') return `emoodie://spotify-callback?status=${encodeURIComponent(status)}`;
+  const target = new URL(webAppUrl);
+  target.searchParams.set('spotify', status);
+  return target.toString();
+}
+app.get('/api/spotify/login', (req, res) => {
+  if (!clientId || !clientSecret) return res.status(503).send('Spotify sign-in is not configured. Add Spotify credentials to the backend environment.');
+  const platform = req.query.platform === 'android' ? 'android' : 'web';
+  const state = jwt.sign({ purpose: 'spotify-oauth', platform }, jwtSecret, { expiresIn: '10m' });
+  const authorize = new URL('https://accounts.spotify.com/authorize');
+  authorize.searchParams.set('client_id', clientId);
+  authorize.searchParams.set('response_type', 'code');
+  authorize.searchParams.set('redirect_uri', spotifyRedirectUri);
+  authorize.searchParams.set('state', state);
+  authorize.searchParams.set('scope', 'user-read-private user-read-email');
+  authorize.searchParams.set('show_dialog', 'true');
+  return res.redirect(authorize.toString());
+});
+app.get('/api/spotify/callback', async (req, res) => {
+  let state;
+  try {
+    state = jwt.verify(String(req.query.state || ''), jwtSecret);
+    if (state.purpose !== 'spotify-oauth') throw new Error('Invalid Spotify sign-in state.');
+  } catch (_) {
+    return res.status(400).send('Spotify sign-in could not be verified. Return to Emoodie and try again.');
+  }
+  if (req.query.error || !req.query.code) return res.redirect(spotifyReturn(state.platform, 'cancelled'));
+  try {
+    const response = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Basic ' + Buffer.from(clientId + ':' + clientSecret).toString('base64'),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: String(req.query.code),
+        redirect_uri: spotifyRedirectUri,
+      }),
+    });
+    if (!response.ok) {
+      const details = await response.json().catch(() => ({}));
+      console.error('Spotify authorization exchange failed:', details.error || response.status);
+      return res.redirect(spotifyReturn(state.platform, 'unavailable'));
+    }
+    // A successful OAuth exchange confirms consent. Do not claim Web API or
+    // full-track playback access: Spotify applies separate account/tier rules.
+    await response.json();
+    return res.redirect(spotifyReturn(state.platform, 'connected'));
+  } catch (error) {
+    console.error('Spotify callback failed:', error.message);
+    return res.redirect(spotifyReturn(state.platform, 'unavailable'));
+  }
+});
+
 // Spotify Web API routes are optional and require an eligible Spotify developer account.
 // The Spotify embed player in Flutter Web does not use these endpoints.
 let cachedToken = null;

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_events.dart';
@@ -11,11 +13,13 @@ import 'package:spotify_emoodie/ui/preview_player_bar.dart';
 import 'package:spotify_emoodie/ui/music_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.spotifyProfile, this.userEmail, this.onLogout});
+  const SearchScreen({super.key, this.spotifyProfile, this.userEmail, this.onLogout, this.onConnectSpotify, this.spotifyStatus});
 
   final Map<String, dynamic>? spotifyProfile;
   final String? userEmail;
   final VoidCallback? onLogout;
+  final VoidCallback? onConnectSpotify;
+  final String? spotifyStatus;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -27,6 +31,45 @@ class _SearchScreenState extends State<SearchScreen> {
   Map<String, dynamic>? _selectedTrack;
   List<Map<String, dynamic>> _playQueue = [];
   int _selectedTrackIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.spotifyStatus == 'connected') {
+      _selectedTrack = {
+        'id': '37i9dQZF1DX3rxVfibe1L0', 'type': 'playlist', 'name': 'Mood Booster',
+        'artists': <Map<String, dynamic>>[],
+        'external_urls': {'spotify': 'https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0'},
+      };
+      _playQueue = [_selectedTrack!];
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (widget.spotifyStatus == 'connected' && !kIsWeb) {
+          launchUrl(Uri.parse('https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0'), mode: LaunchMode.externalApplication);
+        }
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Spotify connected. Your Happy mood playlist is ready.')));
+      });
+    } else if (widget.spotifyStatus == 'unavailable' || widget.spotifyStatus == 'cancelled') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.spotifyStatus == 'cancelled' ? 'Spotify sign-in was cancelled.' : 'Spotify could not complete sign-in. You can still use Emoodie mood playlists.')));
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.spotifyStatus != widget.spotifyStatus && widget.spotifyStatus == 'connected') {
+      _playMoodPlaylist('Mood Booster', '37i9dQZF1DX3rxVfibe1L0');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (!kIsWeb) {
+          launchUrl(Uri.parse('https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0'), mode: LaunchMode.externalApplication);
+        }
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Spotify connected. Your Happy mood playlist is ready.')));
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -82,6 +125,8 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
             ),
+          if (widget.onConnectSpotify != null)
+            TextButton.icon(onPressed: widget.onConnectSpotify, icon: const Icon(Icons.link_rounded), label: const Text('Connect Spotify')),
           if (widget.onLogout != null)
             IconButton(
               tooltip: 'Log out',
