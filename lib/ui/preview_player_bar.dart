@@ -33,9 +33,10 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
 
   String? get _spotifyUrl {
     final external = _currentTrack['external_urls'] as Map<String, dynamic>?;
+    final isPlaylist = _currentTrack['type'] == 'playlist';
     return external?['spotify'] as String? ??
         ((_currentTrack['id']?.toString().isNotEmpty ?? false)
-            ? 'https://open.spotify.com/track/${_currentTrack['id']}'
+            ? 'https://open.spotify.com/${isPlaylist ? 'playlist' : 'track'}/${_currentTrack['id']}'
             : null);
   }
 
@@ -121,11 +122,14 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
   Widget _buildWebPlayer(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final name = _currentTrack['name']?.toString() ?? 'Unknown track';
-    final artists = (_currentTrack['artists'] as List<dynamic>?)
-            ?.map((artist) => artist['name'].toString())
-            .join(', ') ??
-        'Unknown artist';
     final trackId = _currentTrack['id']?.toString() ?? '';
+    final isPlaylist = _currentTrack['type'] == 'playlist';
+    final artists = isPlaylist
+        ? 'Spotify playlist'
+        : (_currentTrack['artists'] as List<dynamic>?)
+                ?.map((artist) => artist['name'].toString())
+                .join(', ') ??
+            'Unknown artist';
 
     return Material(
       color: colors.surfaceContainer,
@@ -167,6 +171,7 @@ class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
                   child: SpotifyEmbedView(
                     key: ValueKey('spotify-embed-$trackId'),
                     trackId: trackId,
+                    playlistId: isPlaylist ? trackId : null,
                   ),
                 )
               else

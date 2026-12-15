@@ -26,7 +26,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         if (kDebugMode) {
           debugPrint("Search API Error: $e");
         } // Log error for debugging
-        emit(SearchError("Failed to fetch results. Please try again later."));
+        emit(SearchError("Spotify catalogue search is unavailable with the current developer account. Try the mood playlists above, or enable Spotify Web API access in the developer dashboard."));
         //if we show actual error
         //emit(SearchError("Error: ${e.toString()}"));
       }
