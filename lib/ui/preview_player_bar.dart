@@ -1,8 +1,10 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'spotify_embed_stub.dart' if (dart.library.html) 'spotify_embed_web.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'spotify_embed_stub.dart'
+    if (dart.library.html) 'spotify_embed_web.dart';
 
 /// Compact preview player. Spotify preview URLs are optional and may be absent.
 class PreviewPlayerBar extends StatefulWidget {
