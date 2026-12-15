@@ -11,9 +11,11 @@ import 'package:spotify_emoodie/ui/preview_player_bar.dart';
 import 'package:spotify_emoodie/ui/music_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.spotifyProfile});
+  const SearchScreen({super.key, this.spotifyProfile, this.userEmail, this.onLogout});
 
   final Map<String, dynamic>? spotifyProfile;
+  final String? userEmail;
+  final VoidCallback? onLogout;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -57,6 +59,14 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
         actions: [
+          if (widget.userEmail != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Center(
+                child: Text('HI, ${widget.userEmail}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w700)),
+              ),
+            ),
           if (widget.spotifyProfile?['display_name'] != null)
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -71,6 +81,12 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
               ),
+            ),
+          if (widget.onLogout != null)
+            IconButton(
+              tooltip: 'Log out',
+              onPressed: widget.onLogout,
+              icon: const Icon(Icons.logout_rounded),
             ),
           Padding(
             padding: const EdgeInsets.only(right: 24),
