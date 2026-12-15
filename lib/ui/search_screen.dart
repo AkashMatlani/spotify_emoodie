@@ -57,6 +57,21 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant SearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.spotifyStatus != widget.spotifyStatus && widget.spotifyStatus == 'connected') {
+      _playMoodPlaylist('Mood Booster', '37i9dQZF1DX3rxVfibe1L0');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (!kIsWeb) {
+          launchUrl(Uri.parse('https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0'), mode: LaunchMode.externalApplication);
+        }
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Spotify connected. Your Happy mood playlist is ready.')));
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
