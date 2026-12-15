@@ -1,6 +1,6 @@
 # Spotify eMoodie
 
-A Flutter Spotify-style search UI for tracks, albums and artists. The existing Material UI,
+A Flutter music discovery app for tracks, albums and artists, with Spotify playback embeds on Web. The existing Material UI,
 grid/list presentation, and BLoC/Cubit state management are retained.
 
 ## Architecture
@@ -93,4 +93,6 @@ Do not put Spotify credentials in Flutter assets, `.env` files, or
 - Spotify Client Credentials authentication is performed server-side and
   access tokens are cached until shortly before expiry.
 - Track search is supported alongside album and artist search. Track results show artwork, artist, album and duration.
-- Selecting a track opens the in-app preview player. It plays a preview only when Spotify supplies a `preview_url`; availability is not guaranteed. Users can open the full track in Spotify. This is not full Spotify streaming or Spotify account login.
+- On Flutter Web, selecting a track loads Spotify's official track Embed in the player area. Spotify controls the playback experience and may require the listener to sign in; available listening and skip behavior depend on the listener's Spotify account and Spotify's own rules. The embed does not bypass Spotify Free restrictions.
+- On Android and iOS, the existing in-app player plays a short preview only when Spotify supplies a `preview_url`; preview availability is not guaranteed. Users can open the full track in Spotify.
+- The Web Playback SDK is not used because Spotify requires Premium for it. The Web app uses Spotify Embeds instead.
