@@ -163,6 +163,13 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Expanded(
+                      flex: 2,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                     if (!isConnected)
                       Container(
                         width: double.infinity,
@@ -297,7 +304,12 @@ class _SearchScreenState extends State<SearchScreen> {
                       },
                     ),
                     const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
+                    ),
                     Expanded(
+                      flex: 3,
                       child: BlocBuilder<SearchBloc, SearchState>(
                         builder: (context, state) {
                           if (!isConnected) {

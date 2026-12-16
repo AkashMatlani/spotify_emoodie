@@ -40,7 +40,7 @@ class _SpotifyEmbedViewState extends State<SpotifyEmbedView> {
         ..allowFullscreen = true
         ..setAttribute('loading', 'lazy')
         ..width = '100%'
-        ..height = widget.isPlaylist ? '352' : '152'
+        ..height = widget.isPlaylist ? '180' : '152'
         ..style.border = '0'
         ..style.borderRadius = '12px';
       return iframe;
@@ -51,7 +51,7 @@ class _SpotifyEmbedViewState extends State<SpotifyEmbedView> {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: widget.isPlaylist ? 352 : 152,
+      height: widget.isPlaylist ? 180 : 152,
       child: HtmlElementView(viewType: _viewType),
     );
   }
