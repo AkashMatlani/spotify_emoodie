@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:spotify_emoodie/repository/auth_repository.dart';
-import 'package:spotify_emoodie/ui/search_screen.dart';
+import 'package:spotify_emoodie/ui/app_shell.dart';
 
 class EmoodieAuthGate extends StatefulWidget {
   const EmoodieAuthGate({super.key});
@@ -83,7 +83,7 @@ class _EmoodieAuthGateState extends State<EmoodieAuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_user != null) return SearchScreen(userEmail: _user!['email']?.toString(), onLogout: _logout, onConnectSpotify: _startSpotifyConnect, spotifyStatus: _spotifyStatus);
+    if (_user != null) return EmoodieAppShell(userEmail: _user!['email']?.toString(), onLogout: _logout, onConnectSpotify: _startSpotifyConnect, spotifyStatus: _spotifyStatus);
     return _EmoodieAuthScreen(auth: _auth, onSignedIn: _signedIn);
   }
 }
