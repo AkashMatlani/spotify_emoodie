@@ -13,7 +13,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   SearchBloc() : super(SearchInitial()) {
     on<FetchSearchResults>((event, emit) async {
       if (event.query == _lastQuery && event.type == _lastType) {
-        return; // Prevent unnecessary API calls
+        return;
       }
       _lastQuery = event.query;
       _lastType = event.type;
@@ -21,31 +21,95 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       emit(SearchLoading());
       try {
         final response = await apiService.search(event.query, event.type);
-        emit(SearchLoaded(
-            response.data['${event.type}s']['items'] ?? [], event.type));
-      } catch (e) {
-        // Let the same search be retried after a temporary failure.
+        final data = response.data;
+        final items = data is Map
+            ? (data['${event.type}s'] is Map
+                ? (data['${event.type}s'] as Map)['items']
+                : null)
+            : null;
+        emit(SearchLoaded(items is List ? items : <dynamic>[], event.type));
+      } catch (error, stackTrace) {
+        // Clear the de-duplication guard so a failed search can be retried.
         _lastQuery = '';
         _lastType = '';
         if (kDebugMode) {
-          debugPrint("Search API Error: $e");
+          debugPrint('Search API error: $error');
+          debugPrintStack(stackTrace: stackTrace);
         }
-
-        if (e is DioException && e.response?.statusCode == 403) {
-          emit(SearchError(
-            'Spotify is currently restricting catalogue search for this developer app (403). '
-            'You can still use the mood playlists and featured Spotify players while API access is unavailable.',
-          ));
-        } else if (e is DioException && e.response == null) {
-          emit(SearchError(
-            'Could not reach Emoodie’s music service. Check your connection and try again.',
-          ));
-        } else {
-          emit(SearchError(
-            'We couldn’t load these results just now. Please try again in a moment.',
-          ));
-        }
+        emit(_friendlyError(error));
       }
     });
+  }
+
+  SearchError _friendlyError(Object error) {
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+
+      if (status == 403) {
+        return SearchError(
+          title: 'Music search is unavailable',
+          errorMessage:
+              'Our music catalogue search is currently restricted for this app. '
+              'You can still enjoy featured music and explore all of your mood playlists.',
+          details: 'This does not affect your Emoodie account or Spotify sign-in.',
+        );
+      }
+      if (status == 401) {
+        return SearchError(
+          title: 'We couldn’t authorise this search',
+          errorMessage:
+              'The music service needs attention before it can return search results. '
+              'Please try again later.',
+          details: 'Your Emoodie account is still available.',
+        );
+      }
+      if (status == 429) {
+        return SearchError(
+          title: 'A little pause before the next search',
+          errorMessage:
+              'We’ve received too many search requests in a short time. '
+              'Please wait a moment, then try again.',
+          retryable: true,
+        );
+      }
+      if (status != null && status >= 500) {
+        return SearchError(
+          title: 'Music search is taking a break',
+          errorMessage:
+              'The music service is temporarily unavailable. Your mood playlists '
+              'and featured music are still here.',
+          retryable: true,
+        );
+      }
+      if (status == null ||
+          error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        return SearchError(
+          title: 'You seem to be offline',
+          errorMessage:
+              'We couldn’t connect to the music service. Check your internet '
+              'connection and try again.',
+          retryable: true,
+        );
+      }
+    }
+
+    if (error is StateError || error is ArgumentError) {
+      return SearchError(
+        title: 'Search isn’t ready yet',
+        errorMessage:
+            'The music service hasn’t been configured for this app. '
+            'Please try again later.',
+      );
+    }
+
+    return SearchError(
+      title: 'We couldn’t load those results',
+      errorMessage:
+          'Something unexpected happened while searching. Please try again in a moment.',
+      retryable: true,
+    );
   }
 }
