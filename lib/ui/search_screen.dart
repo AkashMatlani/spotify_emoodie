@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -148,14 +147,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         ],
       ),
-      body: StreamBuilder<List<ConnectivityResult>>(
-        stream: Connectivity().onConnectivityChanged,
-        initialData: const [ConnectivityResult.other],
-        builder: (context, snapshot) {
-          final isConnected = snapshot.hasError ||
-              (snapshot.data?.any((result) => result != ConnectivityResult.none) ?? true);
-
-          return Center(
+      body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1120),
               child: Padding(
@@ -170,26 +162,6 @@ class _SearchScreenState extends State<SearchScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                    if (!isConnected)
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(top: 12),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colors.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.wifi_off_rounded, color: colors.onErrorContainer),
-                            const SizedBox(width: 10),
-                            Text(
-                              'You appear to be offline. Check your connection and try again.',
-                              style: TextStyle(color: colors.onErrorContainer),
-                            ),
-                          ],
-                        ),
-                      ),
                     const SizedBox(height: 34),
                     Text(
                       'Find your next favourite.',
@@ -309,13 +281,6 @@ class _SearchScreenState extends State<SearchScreen> {
                       flex: 3,
                       child: BlocBuilder<SearchBloc, SearchState>(
                         builder: (context, state) {
-                          if (!isConnected) {
-                            return const _MessageState(
-                              icon: Icons.wifi_off_rounded,
-                              title: 'You’re offline',
-                              message: 'Reconnect to the internet to search for music.',
-                            );
-                          }
                           if (state is SearchLoading) {
                             return const Center(child: CircularProgressIndicator());
                           }
@@ -355,10 +320,11 @@ class _SearchScreenState extends State<SearchScreen> {
                             );
                           }
                           if (state is SearchError) {
-                            return _MessageState(
-                              icon: Icons.cloud_off_rounded,
-                              title: 'Something went wrong',
-                              message: state.errorMessage,
+                            return _SearchErrorPanel(
+                              state: state,
+                              onRetry: state.retryable && _controller.text.trim().isNotEmpty
+                                  ? () => _submitSearch(context, _controller.text)
+                                  : null,
                             );
                           }
                           return const _MessageState(
@@ -373,9 +339,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
             ),
-          );
-        },
-      ),
+          ),
     );
   }
 
@@ -636,6 +600,80 @@ class _ArtworkPlaceholder extends StatelessWidget {
           Icons.album_rounded,
           size: 42,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+
+class _SearchErrorPanel extends StatelessWidget {
+  const _SearchErrorPanel({required this.state, this.onRetry});
+
+  final SearchError state;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Card(
+            elevation: 0,
+            color: colors.surfaceContainer,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.55)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(26),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.music_off_rounded, size: 30, color: colors.onPrimaryContainer),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    state.title,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    state.errorMessage,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant, height: 1.45),
+                  ),
+                  if (state.details != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      state.details!,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                  if (onRetry != null) ...[
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Try again'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
