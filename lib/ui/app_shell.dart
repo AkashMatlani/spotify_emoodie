@@ -208,7 +208,7 @@ class _HomeTabState extends State<_HomeTab> {
                 if (widget.spotifyStatus != 'connected') ...[
                   const SizedBox(height: 14),
                   FilledButton.icon(
-                    onPressed: onConnectSpotify,
+                    onPressed: widget.onConnectSpotify,
                     icon: const Icon(Icons.link_rounded),
                     label: const Text('Connect Spotify from Profile'),
                   ),
