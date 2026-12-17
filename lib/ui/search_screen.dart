@@ -151,7 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      flex: 5,
+                      flex: 6,
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Column(
@@ -273,7 +273,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                     Expanded(
-                      flex: 5,
+                      flex: 4,
                       child: BlocBuilder<SearchBloc, SearchState>(
                         builder: (context, state) {
                           if (state is SearchLoading) {
