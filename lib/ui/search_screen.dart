@@ -34,21 +34,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.spotifyStatus == 'connected') {
-      _selectedTrack = {
-        'id': '37i9dQZF1DX3rxVfibe1L0', 'type': 'playlist', 'name': 'Mood Booster',
-        'artists': <Map<String, dynamic>>[],
-        'external_urls': {'spotify': 'https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0'},
-      };
-      _playQueue = [_selectedTrack!];
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        if (widget.spotifyStatus == 'connected' && !kIsWeb) {
-          launchUrl(Uri.parse('https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0'), mode: LaunchMode.externalApplication);
-        }
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Spotify connected. Your Happy mood playlist is ready.')));
-      });
-    } else if (widget.spotifyStatus == 'unavailable' || widget.spotifyStatus == 'cancelled') {
+    if (widget.spotifyStatus == 'unavailable' || widget.spotifyStatus == 'cancelled') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.spotifyStatus == 'cancelled' ? 'Spotify sign-in was cancelled.' : 'Spotify could not complete sign-in. You can still use Emoodie mood playlists.')));
       });
@@ -58,14 +44,17 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void didUpdateWidget(covariant SearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.spotifyStatus != widget.spotifyStatus && widget.spotifyStatus == 'connected') {
-      _playMoodPlaylist('Mood Booster', '37i9dQZF1DX3rxVfibe1L0');
+    if (oldWidget.spotifyStatus != widget.spotifyStatus &&
+        (widget.spotifyStatus == 'unavailable' || widget.spotifyStatus == 'cancelled')) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (!kIsWeb) {
-          launchUrl(Uri.parse('https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0'), mode: LaunchMode.externalApplication);
-        }
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Spotify connected. Your Happy mood playlist is ready.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(widget.spotifyStatus == 'cancelled'
+                ? 'Spotify sign-in was cancelled.'
+                : 'Spotify could not complete sign-in. You can still explore Emoodie.'),
+          ),
+        );
       });
     }
   }
@@ -156,13 +145,13 @@ class _SearchScreenState extends State<SearchScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      flex: 2,
+                      flex: 5,
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                    const SizedBox(height: 34),
+                    const SizedBox(height: 16),
                     Text(
                       'Find your next favourite.',
                       style: theme.textTheme.headlineMedium?.copyWith(
@@ -177,7 +166,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     Text('PLAY BY MOOD', style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.onSurfaceVariant, letterSpacing: 1.3, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
@@ -194,7 +183,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _controller,
                       onChanged: (query) => _onSearchChanged(context, query),
@@ -228,10 +217,10 @@ class _SearchScreenState extends State<SearchScreen> {
                           borderRadius: BorderRadius.circular(18),
                           borderSide: BorderSide(color: colors.primary, width: 1.6),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 19),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     BlocBuilder<SearchTypeCubit, String>(
                       builder: (context, selectedType) {
                         return SegmentedButton<String>(
@@ -278,7 +267,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                     Expanded(
-                      flex: 3,
+                      flex: 5,
                       child: BlocBuilder<SearchBloc, SearchState>(
                         builder: (context, state) {
                           if (state is SearchLoading) {
