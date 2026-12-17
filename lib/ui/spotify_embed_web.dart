@@ -6,11 +6,21 @@ import 'package:flutter/material.dart';
 
 /// Hosts Spotify's official web Embed in a Flutter Web platform view.
 class SpotifyEmbedView extends StatefulWidget {
-  const SpotifyEmbedView({super.key, required this.trackId, this.playlistId});
+  const SpotifyEmbedView({
+    super.key,
+    required this.trackId,
+    this.playlistId,
+    this.contentType,
+  });
 
   final String trackId;
   final String? playlistId;
-  bool get isPlaylist => playlistId != null && playlistId!.isNotEmpty;
+  final String? contentType;
+
+  String get resolvedType => contentType ??
+      ((playlistId != null && playlistId!.isNotEmpty) ? 'playlist' : 'track');
+
+  String get resolvedId => playlistId ?? trackId;
 
   @override
   State<SpotifyEmbedView> createState() => _SpotifyEmbedViewState();
@@ -34,13 +44,13 @@ class _SpotifyEmbedViewState extends State<SpotifyEmbedView> {
 
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (int viewId) {
       final iframe = html.IFrameElement()
-        ..src = 'https://open.spotify.com/embed/${widget.isPlaylist ? 'playlist' : 'track'}/${Uri.encodeComponent(widget.playlistId ?? widget.trackId)}?utm_source=generator&theme=0'
-        ..title = 'Spotify player'
+        ..src = 'https://open.spotify.com/embed/${widget.resolvedType}/${Uri.encodeComponent(widget.resolvedId)}?utm_source=generator&theme=0'
+        ..title = 'Spotify ${widget.resolvedType} player'
         ..allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
         ..allowFullscreen = true
         ..setAttribute('loading', 'lazy')
         ..width = '100%'
-        ..height = widget.isPlaylist ? '180' : '152'
+        ..height = widget.resolvedType == 'playlist' || widget.resolvedType == 'album' ? '180' : '152'
         ..style.border = '0'
         ..style.borderRadius = '12px';
       return iframe;
@@ -49,9 +59,10 @@ class _SpotifyEmbedViewState extends State<SpotifyEmbedView> {
 
   @override
   Widget build(BuildContext context) {
+    final height = widget.resolvedType == 'playlist' || widget.resolvedType == 'album' ? 180.0 : 152.0;
     return SizedBox(
       width: double.infinity,
-      height: widget.isPlaylist ? 180 : 152,
+      height: height,
       child: HtmlElementView(viewType: _viewType),
     );
   }
