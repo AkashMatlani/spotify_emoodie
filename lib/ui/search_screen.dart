@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_events.dart';
@@ -114,7 +112,15 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           if (widget.onConnectSpotify != null)
-            TextButton.icon(onPressed: widget.onConnectSpotify, icon: const Icon(Icons.link_rounded), label: const Text('Connect Spotify')),
+            TextButton.icon(
+              onPressed: widget.spotifyStatus == 'connected' ? null : widget.onConnectSpotify,
+              icon: Icon(widget.spotifyStatus == 'connected'
+                  ? Icons.check_circle_rounded
+                  : Icons.link_rounded),
+              label: Text(widget.spotifyStatus == 'connected'
+                  ? 'Spotify connected'
+                  : 'Connect Spotify'),
+            ),
           if (widget.onLogout != null)
             IconButton(
               tooltip: 'Log out',
