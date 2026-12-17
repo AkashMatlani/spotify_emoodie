@@ -225,7 +225,6 @@ class _SearchScreenState extends State<SearchScreen> {
                     const SizedBox(height: 20),
                     TextField(
                       controller: _controller,
-                      enabled: isConnected,
                       onChanged: (query) => _onSearchChanged(context, query),
                       onSubmitted: (query) => _submitSearch(context, query),
                       textInputAction: TextInputAction.search,
@@ -283,23 +282,21 @@ class _SearchScreenState extends State<SearchScreen> {
                           ],
                           selected: {selectedType},
                           showSelectedIcon: false,
-                          onSelectionChanged: isConnected
-                              ? (selection) {
-                                  final type = selection.first;
-                                  if (type == 'album') {
-                                    context.read<SearchTypeCubit>().selectAlbum();
-                                  } else if (type == 'artist') {
-                                    context.read<SearchTypeCubit>().selectArtist();
-                                  } else {
-                                    context.read<SearchTypeCubit>().selectTrack();
-                                  }
-                                  if (_controller.text.trim().isNotEmpty) {
-                                    context.read<SearchBloc>().add(
-                                      FetchSearchResults(_controller.text.trim(), type),
-                                    );
-                                  }
-                                }
-                              : null,
+                          onSelectionChanged: (selection) {
+                            final type = selection.first;
+                            if (type == 'album') {
+                              context.read<SearchTypeCubit>().selectAlbum();
+                            } else if (type == 'artist') {
+                              context.read<SearchTypeCubit>().selectArtist();
+                            } else {
+                              context.read<SearchTypeCubit>().selectTrack();
+                            }
+                            if (_controller.text.trim().isNotEmpty) {
+                              context.read<SearchBloc>().add(
+                                FetchSearchResults(_controller.text.trim(), type),
+                              );
+                            }
+                          },
                         );
                       },
                     ),
