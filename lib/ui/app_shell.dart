@@ -30,7 +30,7 @@ class _EmoodieAppShellState extends State<EmoodieAppShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _HomeTab(userEmail: widget.userEmail, spotifyStatus: widget.spotifyStatus),
+      _HomeTab(userEmail: widget.userEmail, spotifyStatus: widget.spotifyStatus, onConnectSpotify: widget.onConnectSpotify),
       SearchScreen(
         userEmail: widget.userEmail,
         onLogout: widget.onLogout,
@@ -62,9 +62,10 @@ class _EmoodieAppShellState extends State<EmoodieAppShell> {
 }
 
 class _HomeTab extends StatefulWidget {
-  const _HomeTab({this.userEmail, this.spotifyStatus});
+  const _HomeTab({this.userEmail, this.spotifyStatus, required this.onConnectSpotify});
   final String? userEmail;
   final String? spotifyStatus;
+  final VoidCallback onConnectSpotify;
 
   @override
   State<_HomeTab> createState() => _HomeTabState();
@@ -207,12 +208,7 @@ class _HomeTabState extends State<_HomeTab> {
                 if (widget.spotifyStatus != 'connected') ...[
                   const SizedBox(height: 14),
                   FilledButton.icon(
-                    onPressed: () {
-                      // The Profile tab contains the Spotify connection action.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Open Profile to connect your Spotify account.')),
-                      );
-                    },
+                    onPressed: onConnectSpotify,
                     icon: const Icon(Icons.link_rounded),
                     label: const Text('Connect Spotify from Profile'),
                   ),
