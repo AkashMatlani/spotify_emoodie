@@ -182,11 +182,71 @@ async function getSpotifyToken() {
   })();
   try { return await tokenRequest; } finally { tokenRequest = null; }
 }
+async function readSpotifyResponse(response) {
+  const rawText = await response.text();
+  if (!rawText) return {};
+
+  try {
+    return JSON.parse(rawText);
+  } catch (_) {
+    // Spotify may return plain-text errors (including developer-tier 403s).
+    // Never let an upstream non-JSON body crash our own API response.
+    return { message: rawText.trim().slice(0, 500), nonJson: true };
+  }
+}
+
+function spotifyErrorMessage(status, body) {
+  const upstreamMessage = String(body?.error?.message || body?.message || '');
+
+  if (status === 403 &&
+      /active premium subscription|required for the owner of the app|developer.*access/i.test(upstreamMessage)) {
+    return {
+      code: 'SPOTIFY_ACCESS_RESTRICTED',
+      error: 'Music catalogue search is currently unavailable for this app. You can still use Emoodie mood playlists and featured music.',
+    };
+  }
+  if (status === 401) {
+    return {
+      code: 'SPOTIFY_AUTH_FAILED',
+      error: 'The music service could not authorise this request. Please try again later.',
+    };
+  }
+  if (status === 429) {
+    return {
+      code: 'SPOTIFY_RATE_LIMITED',
+      error: 'The music service is receiving too many requests. Please wait and try again.',
+    };
+  }
+  if (status >= 500) {
+    return {
+      code: 'SPOTIFY_TEMPORARILY_UNAVAILABLE',
+      error: 'The music service is temporarily unavailable. Please try again shortly.',
+    };
+  }
+  return {
+    code: 'SPOTIFY_REQUEST_FAILED',
+    error: 'Music search could not be completed. Please try again.',
+  };
+}
+
 async function spotifyGet(url) {
   const token = await getSpotifyToken();
   const response = await fetch('https://api.spotify.com/v1' + url, { headers: { Authorization: 'Bearer ' + token } });
-  const body = await response.json();
-  if (!response.ok) throw Object.assign(new Error(body.error?.message || 'Spotify request failed.'), { status: response.status });
+  const body = await readSpotifyResponse(response);
+  if (!response.ok) {
+    const safeError = spotifyErrorMessage(response.status, body);
+    const error = new Error(safeError.error);
+    error.status = response.status;
+    error.code = safeError.code;
+    // Keep upstream details server-side only; never expose raw provider responses.
+    console.error('Spotify API request failed:', {
+      status: response.status,
+      code: safeError.code,
+      responsePreview: String(body.message || body.error?.message || '').slice(0, 180),
+    });
+    throw error;
+  }
+  if (body.nonJson) throw Object.assign(new Error('Spotify returned an unexpected response format.'), { status: 502 });
   return body;
 }
 
@@ -201,12 +261,36 @@ app.get('/api/search', async (req, res) => {
     url.searchParams.set('q', query); url.searchParams.set('type', type); url.searchParams.set('limit', '20');
     const token = await getSpotifyToken();
     const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
-    const body = await response.json();
-    if (!response.ok) return res.status(response.status).json({ error: body.error?.message || 'Spotify search failed.' });
+    const body = await readSpotifyResponse(response);
+    if (!response.ok) {
+      const safeError = spotifyErrorMessage(response.status, body);
+      console.error('Spotify search rejected:', {
+        status: response.status,
+        code: safeError.code,
+        responsePreview: String(body.message || body.error?.message || '').slice(0, 180),
+      });
+      return res.status(response.status).json(safeError);
+    }
+    if (body.nonJson) {
+      console.error('Spotify search returned non-JSON success response.');
+      return res.status(502).json({
+        code: 'INVALID_MUSIC_SERVICE_RESPONSE',
+        error: 'The music service returned an unexpected response. Please try again.',
+      });
+    }
     return res.json(body);
   } catch (error) {
     console.error('Search request failed:', error.message);
-    return res.status(error.status || 502).json({ error: error.message || 'Unable to reach Spotify.' });
+    const status = error.status || 502;
+    const safeError = error.code
+      ? { code: error.code, error: error.message }
+      : {
+          code: status === 503 ? 'SPOTIFY_NOT_CONFIGURED' : 'MUSIC_SERVICE_UNAVAILABLE',
+          error: status === 503
+            ? 'Music search is not configured yet. Please try again later.'
+            : 'We could not reach music search right now. Please try again shortly.',
+        };
+    return res.status(status).json(safeError);
   }
 });
 
