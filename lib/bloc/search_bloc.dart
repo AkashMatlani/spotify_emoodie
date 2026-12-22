@@ -28,7 +28,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
                 : null)
             : null;
         emit(SearchLoaded(items is List ? items : <dynamic>[], event.type));
-      } catch (error, stackTrace) {
+      } catch (error) {
         // Clear the de-duplication guard so a failed search can be retried.
         _lastQuery = '';
         _lastType = '';
