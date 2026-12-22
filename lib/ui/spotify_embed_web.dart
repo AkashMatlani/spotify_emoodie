@@ -51,6 +51,9 @@ class _SpotifyEmbedViewState extends State<SpotifyEmbedView> {
         ..setAttribute('loading', 'lazy')
         ..width = '100%'
         ..height = widget.resolvedType == 'playlist' || widget.resolvedType == 'album' ? '180' : '152'
+        ..style.width = '100%'
+        ..style.height = '100%'
+        ..style.display = 'block'
         ..style.border = '0'
         ..style.borderRadius = '12px';
       return iframe;
