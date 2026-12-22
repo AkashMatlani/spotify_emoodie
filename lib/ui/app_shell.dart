@@ -40,6 +40,7 @@ class _EmoodieAppShellState extends State<EmoodieAppShell> {
       const _LibraryTab(),
       _ProfileTab(
         userEmail: widget.userEmail,
+        spotifyStatus: widget.spotifyStatus,
         onLogout: widget.onLogout,
         onConnectSpotify: widget.onConnectSpotify,
       ),
