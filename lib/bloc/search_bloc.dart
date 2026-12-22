@@ -33,8 +33,24 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         _lastQuery = '';
         _lastType = '';
         if (kDebugMode) {
-          debugPrint('Search API error: $error');
-          debugPrintStack(stackTrace: stackTrace);
+          if (error is DioException) {
+            final status = error.response?.statusCode;
+            // Spotify's current 403 developer-access restriction is an expected
+            // handled state, not an app crash. Keep console output concise.
+            if (status == 403) {
+              debugPrint(
+                'Music search unavailable: Spotify developer access is restricted (HTTP 403).',
+              );
+            } else {
+              debugPrint(
+                'Search request failed'
+                '${status == null ? '' : ' (HTTP $status)'}: '
+                '${error.message ?? error.type.name}',
+              );
+            }
+          } else {
+            debugPrint('Search request failed: ${error.runtimeType}');
+          }
         }
         emit(_friendlyError(error));
       }
