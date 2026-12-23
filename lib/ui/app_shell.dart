@@ -40,6 +40,7 @@ class _EmoodieAppShellState extends State<EmoodieAppShell> {
       const _LibraryTab(),
       _ProfileTab(
         userEmail: widget.userEmail,
+        spotifyStatus: widget.spotifyStatus,
         onLogout: widget.onLogout,
         onConnectSpotify: widget.onConnectSpotify,
       ),
@@ -187,7 +188,13 @@ class _HomeTabState extends State<_HomeTab> {
       ),
       bottomNavigationBar: _selectedPlaylist == null
           ? null
-          : PreviewPlayerBar(track: _selectedPlaylist!),
+          : PreviewPlayerBar(
+              // Recreate the player whenever a different mood is selected.
+              // Its internal queue is initialised in initState, so a stable
+              // widget identity would otherwise keep showing the previous mood.
+              key: ValueKey('mood-player-${_selectedPlaylist!['id']}'),
+              track: _selectedPlaylist!,
+            ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -332,8 +339,14 @@ class _LibraryTab extends StatelessWidget {
 }
 
 class _ProfileTab extends StatelessWidget {
-  const _ProfileTab({this.userEmail, required this.onLogout, required this.onConnectSpotify});
+  const _ProfileTab({
+    this.userEmail,
+    this.spotifyStatus,
+    required this.onLogout,
+    required this.onConnectSpotify,
+  });
   final String? userEmail;
+  final String? spotifyStatus;
   final VoidCallback onLogout;
   final VoidCallback onConnectSpotify;
 
@@ -345,9 +358,41 @@ class _ProfileTab extends StatelessWidget {
       children: [
         const CircleAvatar(radius: 38, child: Icon(Icons.person, size: 38)),
         const SizedBox(height: 14),
-        Center(child: Text(userEmail ?? 'Emoodie user', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+        Center(
+          child: Text(
+            userEmail ?? 'Emoodie user',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Center(
+          child: Text(
+            'Emoodie account',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
         const SizedBox(height: 26),
-        Card(child: ListTile(leading: const Icon(Icons.link_rounded), title: const Text('Connect Spotify'), subtitle: const Text('Link your Spotify account'), onTap: onConnectSpotify)),
+        if (spotifyStatus == 'connected')
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.check_circle_rounded, color: Color(0xFF1DB954)),
+              title: const Text('Spotify connected'),
+              subtitle: const Text('Your Spotify account is linked.'),
+              trailing: const Icon(Icons.verified_rounded, color: Color(0xFF1DB954)),
+            ),
+          )
+        else
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.link_rounded),
+              title: const Text('Connect Spotify'),
+              subtitle: const Text('Link your Spotify account to Emoodie'),
+              onTap: onConnectSpotify,
+            ),
+          ),
         const SizedBox(height: 8),
         Card(child: ListTile(leading: const Icon(Icons.logout_rounded), title: const Text('Log out'), onTap: onLogout)),
       ],
