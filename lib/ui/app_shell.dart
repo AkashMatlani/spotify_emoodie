@@ -188,7 +188,13 @@ class _HomeTabState extends State<_HomeTab> {
       ),
       bottomNavigationBar: _selectedPlaylist == null
           ? null
-          : PreviewPlayerBar(track: _selectedPlaylist!),
+          : PreviewPlayerBar(
+              // Recreate the player whenever a different mood is selected.
+              // Its internal queue is initialised in initState, so a stable
+              // widget identity would otherwise keep showing the previous mood.
+              key: ValueKey('mood-player-${_selectedPlaylist!['id']}'),
+              track: _selectedPlaylist!,
+            ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
