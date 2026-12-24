@@ -94,8 +94,13 @@ class _SearchScreenState extends State<SearchScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Center(
-                child: Text('HI, ${widget.userEmail}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w700)),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width < 480 ? 96 : 160,
+                  ),
+                  child: Text('HI, ${widget.userEmail}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w700)),
+                ),
               ),
             ),
           if (widget.spotifyProfile?['display_name'] != null)
@@ -131,11 +136,17 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: TextButton.icon(
-              onPressed: () => setState(() => _showDiscover = !_showDiscover),
-              icon: Icon(_showDiscover ? Icons.arrow_back_rounded : Icons.explore_outlined),
-              label: Text(_showDiscover ? 'BACK TO SEARCH' : 'DISCOVER MUSIC'),
-            ),
+            child: MediaQuery.sizeOf(context).width < 480
+                ? IconButton(
+                    tooltip: _showDiscover ? 'Back to search' : 'Discover music',
+                    onPressed: () => setState(() => _showDiscover = !_showDiscover),
+                    icon: Icon(_showDiscover ? Icons.arrow_back_rounded : Icons.explore_outlined),
+                  )
+                : TextButton.icon(
+                    onPressed: () => setState(() => _showDiscover = !_showDiscover),
+                    icon: Icon(_showDiscover ? Icons.arrow_back_rounded : Icons.explore_outlined),
+                    label: Text(_showDiscover ? 'BACK TO SEARCH' : 'DISCOVER MUSIC'),
+                  ),
           ),
         ],
       ),
@@ -600,17 +611,19 @@ class _DiscoverMusicContent extends StatelessWidget {
 
   Future<void> _openSpotify(BuildContext context, String type, String id) async {
     final uri = Uri.parse('https://open.spotify.com/$type/$id');
+    String message;
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+      message = 'Could not open Spotify. Please check your browser or app settings.';
     } catch (_) {
-      // Show the same recovery action for platform launch failures.
+      message = 'Spotify could not be opened. Please try again.';
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Could not open Spotify. Please try again.'),
+          content: Text(message),
           action: SnackBarAction(
             label: 'Retry',
             onPressed: () {
@@ -648,46 +661,45 @@ class _DiscoverMusicContent extends StatelessWidget {
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, constraints) {
               final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 480 ? 2 : 1;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _playlists.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  mainAxisExtent: 116,
-                ),
-                itemBuilder: (context, index) {
-                  final item = _playlists[index];
-                  return Material(
-                    color: item.$5.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
+              final cardWidth = (constraints.maxWidth - (14 * (columns - 1))) / columns;
+              return Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                children: _playlists.map((item) => SizedBox(
+                  width: cardWidth,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 116),
+                    child: Material(
+                      color: item.$5.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(18),
-                      onTap: () => _openSpotify(context, 'playlist', item.$4),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(children: [
-                          Text(item.$1, style: const TextStyle(fontSize: 34)),
-                          const SizedBox(width: 14),
-                          Expanded(child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 5),
-                              Text(item.$3, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                            ],
-                          )),
-                          const Icon(Icons.open_in_new_rounded, size: 18),
-                        ]),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => _openSpotify(context, 'playlist', item.$4),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                            Text(item.$1, style: const TextStyle(fontSize: 34)),
+                            const SizedBox(width: 14),
+                            Expanded(child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(item.$2, softWrap: true,
+                                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 5),
+                                Text(item.$3, softWrap: true,
+                                  style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                              ],
+                            )),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.open_in_new_rounded, size: 18),
+                          ]),
+                        ),
                       ),
                     ),
-                  );
-                },
+                  ),
+                )).toList(),
               );
             }),
             const SizedBox(height: 30),
@@ -697,51 +709,52 @@ class _DiscoverMusicContent extends StatelessWidget {
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, constraints) {
               final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 480 ? 2 : 1;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _featured.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  mainAxisExtent: 104,
-                ),
-                itemBuilder: (context, index) {
-                  final item = _featured[index];
+              final cardWidth = (constraints.maxWidth - (14 * (columns - 1))) / columns;
+              return Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                children: _featured.map((item) {
                   final icon = item.$1 == 'artist' ? Icons.person_outline_rounded
                       : item.$1 == 'album' ? Icons.album_outlined : Icons.music_note_rounded;
-                  return Card(
-                    elevation: 0,
-                    color: colors.surfaceContainer,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _openSpotify(context, item.$1, item.$4),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(children: [
-                          CircleAvatar(
-                            backgroundColor: colors.primaryContainer,
-                            child: Icon(icon, color: colors.onPrimaryContainer),
+                  return SizedBox(
+                    width: cardWidth,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 104),
+                      child: Card(
+                        elevation: 0,
+                        color: colors.surfaceContainer,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => _openSpotify(context, item.$1, item.$4),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(children: [
+                              CircleAvatar(
+                                backgroundColor: colors.primaryContainer,
+                                child: Icon(icon, color: colors.onPrimaryContainer),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.$2, softWrap: true,
+                                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 4),
+                                  Text(item.$3, softWrap: true,
+                                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                                ],
+                              )),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.open_in_new_rounded, size: 18),
+                            ]),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 4),
-                              Text(item.$3, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                            ],
-                          )),
-                          const Icon(Icons.open_in_new_rounded, size: 18),
-                        ]),
+                        ),
                       ),
                     ),
                   );
-                },
+                }).toList(),
               );
             }),
             const SizedBox(height: 16),

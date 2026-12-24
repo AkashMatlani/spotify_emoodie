@@ -60,15 +60,16 @@ void main() {
         await openDiscover(tester);
         await tester.tap(find.text(card.$1));
         await tester.pumpAndSettle();
-        expect(find.text('Could not open Spotify. Please try again.'),
-            findsOneWidget);
+        final message = throws
+            ? 'Spotify could not be opened. Please try again.'
+            : 'Could not open Spotify. Please check your browser or app settings.';
+        expect(find.text(message), findsOneWidget);
         expect(find.text('Retry'), findsOneWidget);
 
         await tester.tap(find.text('Retry'));
         await tester.pumpAndSettle();
         expect(urls, [card.$2, card.$2]);
-        expect(find.text('Could not open Spotify. Please try again.'),
-            findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -79,8 +80,35 @@ void main() {
     await openDiscover(tester);
     await tester.tap(find.text('Happy Mood Booster'));
     await tester.pumpAndSettle();
-    expect(
-        find.text('Could not open Spotify. Please try again.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('discover cards fit a narrow screen with larger text',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1400, 1200);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(
+        tester.binding.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => SearchTypeCubit()),
+          BlocProvider(create: (_) => SearchBloc()),
+        ],
+        child: const MaterialApp(home: SearchScreen()),
+      ),
+    );
+    await tester.tap(find.text('DISCOVER MUSIC').first);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 1.5;
+    await tester.pumpAndSettle();
+    expect(find.text('Happy Mood Booster'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Blinding Lights'), 300);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -94,8 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     result.complete(false);
     await tester.pumpAndSettle();
-    expect(
-        find.text('Could not open Spotify. Please try again.'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
