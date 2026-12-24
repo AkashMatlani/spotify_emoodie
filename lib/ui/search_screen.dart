@@ -598,9 +598,27 @@ class _DiscoverMusicContent extends StatelessWidget {
     ('artist', 'The Weeknd', 'Artist profile', '1Xyo4u8uXC1ZmMpatF05PJ'),
   ];
 
-  Future<void> _openSpotify(String type, String id) async {
+  Future<void> _openSpotify(BuildContext context, String type, String id) async {
     final uri = Uri.parse('https://open.spotify.com/$type/$id');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // Show the same recovery action for platform launch failures.
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Could not open Spotify. Please try again.'),
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: () {
+              if (context.mounted) _openSpotify(context, type, id);
+            },
+          ),
+        ),
+      );
   }
 
   @override
@@ -647,7 +665,7 @@ class _DiscoverMusicContent extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
-                      onTap: () => _openSpotify('playlist', item.$4),
+                      onTap: () => _openSpotify(context, 'playlist', item.$4),
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Row(children: [
@@ -698,7 +716,7 @@ class _DiscoverMusicContent extends StatelessWidget {
                     color: colors.surfaceContainer,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => _openSpotify(item.$1, item.$4),
+                      onTap: () => _openSpotify(context, item.$1, item.$4),
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Row(children: [
