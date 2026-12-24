@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_events.dart';
@@ -322,11 +323,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                   : null,
                             );
                           }
-                          return const _MessageState(
-                            icon: Icons.headphones_rounded,
-                            title: 'Your music journey starts here',
-                            message: 'Search for a track, album or artist to get started.',
-                          );
+                          return const _DiscoverMusicContent();
                         },
                       ),
                     ),
@@ -583,6 +580,122 @@ class _TrackResults extends StatelessWidget {
     );
   }
 }
+
+class _DiscoverMusicContent extends StatelessWidget {
+  const _DiscoverMusicContent();
+
+  static const _collections = [
+    ('✨', 'Made for good vibes', 'Happy Mood Booster', '37i9dQZF1DX3rxVfibe1L0', Color(0xFFB8E994)),
+    ('🌧️', 'For the quieter days', 'Life Sucks', '37i9dQZF1DX3YSRoSdA634', Color(0xFF82CCDD)),
+    ('🌙', 'Slow things down', 'Chill Hits', '37i9dQZF1DX4WYpdgoIcn6', Color(0xFF786FA6)),
+    ('🎯', 'Find your focus', 'Deep Focus', '37i9dQZF1DWZeKCadgRdKQ', Color(0xFFF5CD79)),
+    ('🔥', 'Bring the energy', 'Beast Mode', '37i9dQZF1DX76Wlfdnj7AP', Color(0xFFE77F67)),
+  ];
+
+  static const _featured = [
+    ('track', 'Blinding Lights', 'The Weeknd', '0VjIjW4GlUZAMYd2vXMi3b'),
+    ('album', 'After Hours', 'The Weeknd', '4yP0hdKOZPNshxUOjY0cZj'),
+    ('artist', 'The Weeknd', 'Artist profile', '1Xyo4u8uXC1ZmMpatF05PJ'),
+  ];
+
+  Future<void> _openSpotify(String type, String id) async {
+    final uri = Uri.parse('https://open.spotify.com/$type/$id');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+      children: [
+        Text('DISCOVER YOUR NEXT FAVOURITE', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: colors.primary, letterSpacing: 1.2, fontWeight: FontWeight.w800,
+        )),
+        const SizedBox(height: 6),
+        Text('A little inspiration for every mood', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Text('Explore hand-picked Spotify playlists and featured music. Choose a collection to open it in Spotify.',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+        const SizedBox(height: 18),
+        Text('PLAYLISTS FOR YOUR DAY', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: colors.onSurfaceVariant, letterSpacing: 1.1, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 460 ? 2 : 1;
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _collections.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              mainAxisExtent: 104,
+            ),
+            itemBuilder: (context, index) {
+              final item = _collections[index];
+              return Material(
+                color: item.$5.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _openSpotify('playlist', item.$4),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(children: [
+                      Text(item.$1, style: const TextStyle(fontSize: 30)),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 4),
+                          Text(item.$3, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                        ],
+                      )),
+                      const Icon(Icons.open_in_new_rounded, size: 18),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          );
+        }),
+        const SizedBox(height: 22),
+        Text('FEATURED PICKS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: colors.onSurfaceVariant, letterSpacing: 1.1, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 10),
+        ..._featured.map((item) => Card(
+          elevation: 0,
+          color: colors.surfaceContainer,
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: colors.primaryContainer,
+              child: Icon(item.$1 == 'artist' ? Icons.person_outline_rounded :
+                item.$1 == 'album' ? Icons.album_outlined : Icons.music_note_rounded,
+                color: colors.onPrimaryContainer),
+            ),
+            title: Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(item.$3),
+            trailing: const Icon(Icons.open_in_new_rounded),
+            onTap: () => _openSpotify(item.$1, item.$4),
+          ),
+        )),
+        const SizedBox(height: 8),
+        Text('Curated picks are available while Spotify catalogue search access is restricted.',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
+      ],
+    );
+  }
+}
+
 class _ArtworkPlaceholder extends StatelessWidget {
   const _ArtworkPlaceholder();
 
