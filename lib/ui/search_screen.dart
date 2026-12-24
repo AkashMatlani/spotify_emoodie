@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_events.dart';
@@ -28,6 +29,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Map<String, dynamic>? _selectedTrack;
   List<Map<String, dynamic>> _playQueue = [];
   int _selectedTrackIndex = 0;
+  bool _showDiscover = false;
 
   @override
   void initState() {
@@ -92,8 +94,13 @@ class _SearchScreenState extends State<SearchScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Center(
-                child: Text('HI, ${widget.userEmail}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w700)),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width < 480 ? 96 : 160,
+                  ),
+                  child: Text('HI, ${widget.userEmail}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w700)),
+                ),
               ),
             ),
           if (widget.spotifyProfile?['display_name'] != null)
@@ -128,21 +135,22 @@ class _SearchScreenState extends State<SearchScreen> {
               icon: const Icon(Icons.logout_rounded),
             ),
           Padding(
-            padding: const EdgeInsets.only(right: 24),
-            child: Center(
-              child: Text(
-                'DISCOVER MUSIC',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  letterSpacing: 1.4,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+            padding: const EdgeInsets.only(right: 16),
+            child: MediaQuery.sizeOf(context).width < 480
+                ? IconButton(
+                    tooltip: _showDiscover ? 'Back to search' : 'Discover music',
+                    onPressed: () => setState(() => _showDiscover = !_showDiscover),
+                    icon: Icon(_showDiscover ? Icons.arrow_back_rounded : Icons.explore_outlined),
+                  )
+                : TextButton.icon(
+                    onPressed: () => setState(() => _showDiscover = !_showDiscover),
+                    icon: Icon(_showDiscover ? Icons.arrow_back_rounded : Icons.explore_outlined),
+                    label: Text(_showDiscover ? 'BACK TO SEARCH' : 'DISCOVER MUSIC'),
+                  ),
           ),
         ],
       ),
-      body: Center(
+      body: _showDiscover ? const _DiscoverMusicContent() : Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1120),
               child: Padding(
@@ -583,6 +591,182 @@ class _TrackResults extends StatelessWidget {
     );
   }
 }
+
+class _DiscoverMusicContent extends StatelessWidget {
+  const _DiscoverMusicContent();
+
+  static const _playlists = [
+    ('😊', 'Happy Mood Booster', 'Feel-good favourites', '37i9dQZF1DX3rxVfibe1L0', Color(0xFFB8E994)),
+    ('💙', 'Sad Life Sucks', 'For the emotional days', '37i9dQZF1DX3YSRoSdA634', Color(0xFF82CCDD)),
+    ('🌙', 'Chill Hits', 'Slow down and unwind', '37i9dQZF1DX4WYpdgoIcn6', Color(0xFF786FA6)),
+    ('🎯', 'Deep Focus', 'Music to help you concentrate', '37i9dQZF1DWZeKCadgRdKQ', Color(0xFFF5CD79)),
+    ('🔥', 'Beast Mode', 'Bring the energy', '37i9dQZF1DX76Wlfdnj7AP', Color(0xFFE77F67)),
+  ];
+
+  static const _featured = [
+    ('track', 'Blinding Lights', 'The Weeknd', '0VjIjW4GlUZAMYd2vXMi3b'),
+    ('album', 'After Hours', 'The Weeknd', '4yP0hdKOZPNshxUOjY0cZj'),
+    ('artist', 'The Weeknd', 'Artist profile', '1Xyo4u8uXC1ZmMpatF05PJ'),
+  ];
+
+  Future<void> _openSpotify(BuildContext context, String type, String id) async {
+    final uri = Uri.parse('https://open.spotify.com/$type/$id');
+    String message;
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+      message = 'Could not open Spotify. Please check your browser or app settings.';
+    } catch (_) {
+      message = 'Spotify could not be opened. Please try again.';
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: () {
+              if (context.mounted) _openSpotify(context, type, id);
+            },
+          ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+          children: [
+            Text('DISCOVER MUSIC', style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.primary, letterSpacing: 1.5, fontWeight: FontWeight.w800,
+            )),
+            const SizedBox(height: 10),
+            Text('Find the sound for your moment.', style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800, letterSpacing: -0.7,
+            )),
+            const SizedBox(height: 8),
+            Text('Explore playlists for every mood, plus a few featured picks selected for you.',
+              style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant)),
+            const SizedBox(height: 28),
+            Text('PLAYLISTS FOR EVERY MOOD', style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant, letterSpacing: 1.2, fontWeight: FontWeight.w800,
+            )),
+            const SizedBox(height: 12),
+            LayoutBuilder(builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 480 ? 2 : 1;
+              final cardWidth = (constraints.maxWidth - (14 * (columns - 1))) / columns;
+              return Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                children: _playlists.map((item) => SizedBox(
+                  width: cardWidth,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 116),
+                    child: Material(
+                      color: item.$5.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => _openSpotify(context, 'playlist', item.$4),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                            Text(item.$1, style: const TextStyle(fontSize: 34)),
+                            const SizedBox(width: 14),
+                            Expanded(child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(item.$2, softWrap: true,
+                                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 5),
+                                Text(item.$3, softWrap: true,
+                                  style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                              ],
+                            )),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.open_in_new_rounded, size: 18),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                )).toList(),
+              );
+            }),
+            const SizedBox(height: 30),
+            Text('FEATURED MUSIC', style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant, letterSpacing: 1.2, fontWeight: FontWeight.w800,
+            )),
+            const SizedBox(height: 12),
+            LayoutBuilder(builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 760 ? 3 : constraints.maxWidth >= 480 ? 2 : 1;
+              final cardWidth = (constraints.maxWidth - (14 * (columns - 1))) / columns;
+              return Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                children: _featured.map((item) {
+                  final icon = item.$1 == 'artist' ? Icons.person_outline_rounded
+                      : item.$1 == 'album' ? Icons.album_outlined : Icons.music_note_rounded;
+                  return SizedBox(
+                    width: cardWidth,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 104),
+                      child: Card(
+                        elevation: 0,
+                        color: colors.surfaceContainer,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => _openSpotify(context, item.$1, item.$4),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(children: [
+                              CircleAvatar(
+                                backgroundColor: colors.primaryContainer,
+                                child: Icon(icon, color: colors.onPrimaryContainer),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.$2, softWrap: true,
+                                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 4),
+                                  Text(item.$3, softWrap: true,
+                                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                                ],
+                              )),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.open_in_new_rounded, size: 18),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            }),
+            const SizedBox(height: 16),
+            Text('Selecting a playlist, track, album or artist opens it in Spotify. Playback availability is controlled by Spotify.',
+              style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ArtworkPlaceholder extends StatelessWidget {
   const _ArtworkPlaceholder();
 
