@@ -17,6 +17,25 @@ The app has its own email and password sign-in, a Home screen with mood playlist
 
 A quick note about playback: Emoodie doesn't provide its own Spotify streaming service. Spotify controls playback, skips and track availability. Some playback features require Spotify Premium.
 
+## Screenshots
+
+Here are a couple of screenshots from the current app:
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/album.jpeg" alt="Emoodie album view" width="100%" />
+      <br />
+      <strong>Album view</strong>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/artist.jpeg" alt="Emoodie artist view" width="100%" />
+      <br />
+      <strong>Artist view</strong>
+    </td>
+  </tr>
+</table>
+
 ## Built with
 
 - Flutter and Dart
