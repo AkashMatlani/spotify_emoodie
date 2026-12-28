@@ -14,6 +14,25 @@ class SpotifyRepository {
     ),
   );
 
+  Future<Response<dynamic>> getAlbumTracks(String albumId) {
+    _ensureConfigured();
+    return _dio.get<dynamic>('/api/albums/$albumId/tracks');
+  }
+
+  Future<Response<dynamic>> getArtist(String artistId) {
+    _ensureConfigured();
+    return _dio.get<dynamic>('/api/artists/$artistId');
+  }
+
+  void _ensureConfigured() {
+    if (_apiBaseUrl.isEmpty) {
+      throw StateError(
+        'API_BASE_URL is not configured. Run/build with '
+        '--dart-define=API_BASE_URL=https://your-api-host',
+      );
+    }
+  }
+
   Future<Response<dynamic>> search(String query, String type) {
     if (_apiBaseUrl.isEmpty) {
       throw StateError(

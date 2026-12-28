@@ -17,6 +17,7 @@ The app has its own email and password sign-in, a Home screen with mood playlist
 
 A quick note about playback: Emoodie doesn't provide its own Spotify streaming service. Spotify controls playback, skips and track availability. Some playback features require Spotify Premium.
 
+
 ## App screenshots
 
 A look at the main Emoodie screens.

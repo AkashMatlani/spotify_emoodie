@@ -1,8 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
-import 'package:spotify_emoodie/main.dart';
+import 'package:spotify_emoodie/ui/search_screen.dart';
 
 void main() {
   testWidgets('renders the Material 3 album and artist search UI',
@@ -13,7 +14,9 @@ void main() {
           BlocProvider(create: (_) => SearchTypeCubit()),
           BlocProvider(create: (_) => SearchBloc()),
         ],
-        child: const MyApp(),
+        child: const MaterialApp(
+          home: SearchScreen(userEmail: 'test@example.com'),
+        ),
       ),
     );
 
