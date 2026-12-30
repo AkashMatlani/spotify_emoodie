@@ -436,13 +436,15 @@ class _ProfileTab extends StatelessWidget {
                           children: [
                             Icon(Icons.graphic_eq_rounded, color: _spotifyGreen, size: 17),
                             SizedBox(width: 7),
-                            Text(
-                              'EMOODIE MEMBER',
-                              style: TextStyle(
+                            Flexible(
+                              child: Text(
+                                'EMOODIE MEMBER',
+                                style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
                                 letterSpacing: 1.1,
-                                fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ],
