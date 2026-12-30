@@ -440,9 +440,9 @@ class _ProfileTab extends StatelessWidget {
                               child: Text(
                                 'EMOODIE MEMBER',
                                 style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                letterSpacing: 1.1,
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  letterSpacing: 1.1,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
