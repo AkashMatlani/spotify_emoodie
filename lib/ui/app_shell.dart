@@ -345,57 +345,256 @@ class _ProfileTab extends StatelessWidget {
     required this.onLogout,
     required this.onConnectSpotify,
   });
+
   final String? userEmail;
   final String? spotifyStatus;
   final VoidCallback onLogout;
   final VoidCallback onConnectSpotify;
 
+  static const Color _spotifyGreen = Color(0xFF1DB954);
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Profile')),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const CircleAvatar(radius: 38, child: Icon(Icons.person, size: 38)),
-        const SizedBox(height: 14),
-        Center(
-          child: Text(
-            userEmail ?? 'Emoodie user',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Center(
-          child: Text(
-            'Emoodie account',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final email = userEmail?.trim().isNotEmpty == true
+        ? userEmail!.trim()
+        : 'Emoodie user';
+    final initial = email == 'Emoodie user'
+        ? 'E'
+        : email.substring(0, 1).toUpperCase();
+    final connected = spotifyStatus == 'connected';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Your profile'),
+        centerTitle: false,
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF244B37), Color(0xFF14251D), Color(0xFF171B19)],
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 92,
+                        height: 92,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF1DB954).withValues(alpha: 0.18),
+                          border: Border.all(color: _spotifyGreen, width: 2),
+                        ),
+                        child: Center(
+                          child: Text(
+                            initial,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 38,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your Emoodie space',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        email,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.graphic_eq_rounded, color: _spotifyGreen, size: 17),
+                            SizedBox(width: 7),
+                            Flexible(
+                              child: Text(
+                                'EMOODIE MEMBER',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  letterSpacing: 1.1,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'MUSIC CONNECTION',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: connected
+                          ? _spotifyGreen.withValues(alpha: 0.45)
+                          : colors.outlineVariant.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: _spotifyGreen.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(Icons.music_note_rounded, color: _spotifyGreen, size: 27),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Spotify', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                                const SizedBox(height: 3),
+                                Text(
+                                  connected ? 'Account authorization complete' : 'Bring your music into Emoodie',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            connected ? Icons.check_circle_rounded : Icons.link_rounded,
+                            color: connected ? _spotifyGreen : colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: connected
+                            ? OutlinedButton.icon(
+                                onPressed: null,
+                                icon: const Icon(Icons.verified_rounded),
+                                label: const Text('Spotify connected'),
+                              )
+                            : FilledButton.icon(
+                                onPressed: onConnectSpotify,
+                                icon: const Icon(Icons.link_rounded),
+                                label: const Text('Connect Spotify'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: _spotifyGreen,
+                                  foregroundColor: Colors.black,
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Playback and available features are still managed by Spotify and may depend on your Spotify plan.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'ACCOUNT',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.alternate_email_rounded),
+                        title: const Text('Email address'),
+                        subtitle: Text(email),
+                      ),
+                      Divider(height: 1, indent: 58, color: colors.outlineVariant.withValues(alpha: 0.45)),
+                      const ListTile(
+                        leading: Icon(Icons.shield_outlined),
+                        title: Text('Account security'),
+                        subtitle: Text('Your Emoodie account is protected by your sign-in password'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  onPressed: onLogout,
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Log out'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.error,
+                    side: BorderSide(color: colors.error.withValues(alpha: 0.55)),
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Center(
+                  child: Text(
+                    'Made for every mood. Powered by music.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 26),
-        if (spotifyStatus == 'connected')
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.check_circle_rounded, color: Color(0xFF1DB954)),
-              title: const Text('Spotify connected'),
-              subtitle: const Text('Your Spotify account is linked.'),
-              trailing: const Icon(Icons.verified_rounded, color: Color(0xFF1DB954)),
-            ),
-          )
-        else
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.link_rounded),
-              title: const Text('Connect Spotify'),
-              subtitle: const Text('Link your Spotify account to Emoodie'),
-              onTap: onConnectSpotify,
-            ),
-          ),
-        const SizedBox(height: 8),
-        Card(child: ListTile(leading: const Icon(Icons.logout_rounded), title: const Text('Log out'), onTap: onLogout)),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
