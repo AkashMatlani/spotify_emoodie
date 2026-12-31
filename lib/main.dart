@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
+import 'package:spotify_emoodie/cubit/player_cubit.dart';
+import 'package:spotify_emoodie/cubit/app_navigation_cubit.dart';
 import 'package:spotify_emoodie/ui/emoodie_auth_gate.dart';
 
 void main() {
@@ -9,6 +11,8 @@ void main() {
     MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => SearchTypeCubit()),
+        BlocProvider(create: (_) => PlayerCubit()),
+        BlocProvider(create: (_) => AppNavigationCubit()),
         BlocProvider(create: (_) => SearchBloc()),
       ],
       child: const MyApp(),
