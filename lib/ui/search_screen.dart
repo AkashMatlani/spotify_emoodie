@@ -198,40 +198,42 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: _controller,
-                      onChanged: (query) => _onSearchChanged(context, query),
-                      onSubmitted: (query) => _submitSearch(context, query),
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'What do you want to listen to?',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _controller.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                onPressed: () {
-                                  _debounce?.cancel();
-                                  _controller.clear();
-                                  setState(() {});
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                        filled: true,
-                        fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.55),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide.none,
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _controller,
+                      builder: (context, value, child) => TextField(
+                        controller: _controller,
+                        onChanged: (query) => _onSearchChanged(context, query),
+                        onSubmitted: (query) => _submitSearch(context, query),
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'What do you want to listen to?',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: value.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  onPressed: () {
+                                    _debounce?.cancel();
+                                    _controller.clear();
+                                  },
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
+                          filled: true,
+                          fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.55),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.45)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            borderSide: BorderSide(color: colors.primary, width: 1.6),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 15),
                         ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.45)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide(color: colors.primary, width: 1.6),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -367,7 +369,6 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _onSearchChanged(BuildContext context, String query) {
-    setState(() {});
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 450), () {
       _submitSearch(context, query);
