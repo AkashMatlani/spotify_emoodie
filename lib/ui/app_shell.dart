@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:spotify_emoodie/cubit/player_cubit.dart';
+import 'package:spotify_emoodie/cubit/app_navigation_cubit.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:spotify_emoodie/ui/preview_player_bar.dart';
 import 'package:spotify_emoodie/ui/search_screen.dart';
@@ -25,7 +28,6 @@ class EmoodieAppShell extends StatefulWidget {
 }
 
 class _EmoodieAppShellState extends State<EmoodieAppShell> {
-  int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -46,17 +48,19 @@ class _EmoodieAppShellState extends State<EmoodieAppShell> {
       ),
     ];
 
-    return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: pages),
+    return BlocBuilder<AppNavigationCubit, int>(
+      builder: (context, selectedIndex) => Scaffold(
+      body: IndexedStack(index: selectedIndex, children: pages),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+        selectedIndex: selectedIndex,
+        onDestinationSelected: context.read<AppNavigationCubit>().selectTab,
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
           NavigationDestination(icon: Icon(Icons.library_music_outlined), selectedIcon: Icon(Icons.library_music), label: 'Library'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],
+      ),
       ),
     );
   }
@@ -73,7 +77,6 @@ class _HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<_HomeTab> {
-  Map<String, dynamic>? _selectedPlaylist;
 
   static const moods = [
     ('😊', 'Happy', 'Mood Booster', '37i9dQZF1DX3rxVfibe1L0', Color(0xFFB8E994)),
@@ -92,15 +95,15 @@ class _HomeTabState extends State<_HomeTab> {
   ];
 
   void _chooseMood(String name, String playlistId) {
-    setState(() {
-      _selectedPlaylist = {
+    context.read<PlayerCubit>().selectQueue([
+      {
         'id': playlistId,
         'type': 'playlist',
         'name': name,
         'artists': <Map<String, dynamic>>[],
         'external_urls': {'spotify': 'https://open.spotify.com/playlist/$playlistId'},
-      };
-    });
+      },
+    ]);
   }
 
   Future<void> _openSpotify(String type, String id) async {
@@ -186,15 +189,18 @@ class _HomeTabState extends State<_HomeTab> {
             ),
         ],
       ),
-      bottomNavigationBar: _selectedPlaylist == null
-          ? null
-          : PreviewPlayerBar(
-              // Recreate the player whenever a different mood is selected.
-              // Its internal queue is initialised in initState, so a stable
-              // widget identity would otherwise keep showing the previous mood.
-              key: ValueKey('mood-player-${_selectedPlaylist!['id']}'),
-              track: _selectedPlaylist!,
-            ),
+      bottomNavigationBar: BlocBuilder<PlayerCubit, PlayerState>(
+        builder: (context, playerState) {
+          final track = playerState.currentTrack;
+          if (track == null) return const SizedBox.shrink();
+          return PreviewPlayerBar(
+            key: ValueKey('mood-player-${track['id']}'),
+            track: track,
+            queue: playerState.queue,
+            initialIndex: playerState.currentIndex,
+          );
+        },
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

@@ -7,6 +7,7 @@ import 'package:spotify_emoodie/bloc/search_bloc.dart';
 import 'package:spotify_emoodie/bloc/search_events.dart';
 import 'package:spotify_emoodie/bloc/search_state.dart';
 import 'package:spotify_emoodie/cubit/search_type_cubit.dart';
+import 'package:spotify_emoodie/cubit/player_cubit.dart';
 import 'package:spotify_emoodie/ui/preview_player_bar.dart';
 import 'package:spotify_emoodie/ui/music_detail_screen.dart';
 
@@ -26,9 +27,6 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   Timer? _debounce;
-  Map<String, dynamic>? _selectedTrack;
-  List<Map<String, dynamic>> _playQueue = [];
-  int _selectedTrackIndex = 0;
   bool _showDiscover = false;
 
   @override
@@ -72,14 +70,18 @@ class _SearchScreenState extends State<SearchScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      bottomNavigationBar: _selectedTrack == null
-          ? null
-          : PreviewPlayerBar(
-              key: ValueKey(_selectedTrack!['id'] ?? _selectedTrack!['name']),
-              track: _selectedTrack!,
-              queue: _playQueue,
-              initialIndex: _selectedTrackIndex,
-            ),
+      bottomNavigationBar: BlocBuilder<PlayerCubit, PlayerState>(
+        builder: (context, playerState) {
+          final track = playerState.currentTrack;
+          if (track == null) return const SizedBox.shrink();
+          return PreviewPlayerBar(
+            key: ValueKey(track['id'] ?? track['name']),
+            track: track,
+            queue: playerState.queue,
+            initialIndex: playerState.currentIndex,
+          );
+        },
+      ),
       appBar: AppBar(
         titleSpacing: 24,
         title: Row(
@@ -316,11 +318,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                     .map((result) => Map<String, dynamic>.from(result as Map))
                                     .toList();
                                 final index = queue.indexWhere((item) => item['id'] == track['id']);
-                                setState(() {
-                                  _playQueue = queue;
-                                  _selectedTrackIndex = index < 0 ? 0 : index;
-                                  _selectedTrack = track;
-                                });
+                                context.read<PlayerCubit>().selectQueue(
+                                  queue,
+                                  initialIndex: index < 0 ? 0 : index,
+                                );
                               },
                             );
                           }
@@ -349,17 +350,14 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _playMoodPlaylist(String name, String playlistId) {
-    setState(() {
-      _selectedTrack = {
-        'id': playlistId,
-        'type': 'playlist',
-        'name': name,
-        'artists': <Map<String, dynamic>>[],
-        'external_urls': {'spotify': 'https://open.spotify.com/playlist/$playlistId'},
-      };
-      _playQueue = [_selectedTrack!];
-      _selectedTrackIndex = 0;
-    });
+    final playlist = <String, dynamic>{
+      'id': playlistId,
+      'type': 'playlist',
+      'name': name,
+      'artists': <Map<String, dynamic>>[],
+      'external_urls': {'spotify': 'https://open.spotify.com/playlist/$playlistId'},
+    };
+    context.read<PlayerCubit>().selectQueue([playlist]);
   }
 
   void _openDetails(BuildContext context, Map<String, dynamic> item, String type) {

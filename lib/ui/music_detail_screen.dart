@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:spotify_emoodie/cubit/player_cubit.dart';
 import 'package:spotify_emoodie/repository/spotify_repository.dart';
 import 'package:spotify_emoodie/ui/preview_player_bar.dart';
 
@@ -15,9 +17,6 @@ class MusicDetailScreen extends StatefulWidget {
 class _MusicDetailScreenState extends State<MusicDetailScreen> {
   final SpotifyRepository _repository = SpotifyRepository();
   late Future<Map<String, dynamic>> _details;
-  Map<String, dynamic>? _selectedTrack;
-  List<Map<String, dynamic>> _playQueue = [];
-  int _selectedTrackIndex = 0;
 
   @override
   void initState() {
@@ -48,14 +47,18 @@ class _MusicDetailScreenState extends State<MusicDetailScreen> {
     final title = item['name']?.toString() ?? (isAlbum ? 'Album' : 'Artist');
 
     return Scaffold(
-      bottomNavigationBar: _selectedTrack == null
-          ? null
-          : PreviewPlayerBar(
-              key: ValueKey(_selectedTrack!['id'] ?? _selectedTrack!['name']),
-              track: _selectedTrack!,
-              queue: _playQueue,
-              initialIndex: _selectedTrackIndex,
-            ),
+      bottomNavigationBar: BlocBuilder<PlayerCubit, PlayerState>(
+        builder: (context, playerState) {
+          final track = playerState.currentTrack;
+          if (track == null) return const SizedBox.shrink();
+          return PreviewPlayerBar(
+            key: ValueKey(track['id'] ?? track['name']),
+            track: track,
+            queue: playerState.queue,
+            initialIndex: playerState.currentIndex,
+          );
+        },
+      ),
       appBar: AppBar(title: Text(isAlbum ? 'Album' : 'Artist')),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _details,
@@ -164,11 +167,10 @@ class _MusicDetailScreenState extends State<MusicDetailScreen> {
             title: Text(track['name']?.toString() ?? 'Unknown track', maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(_artistNames(track['artists'])),
             trailing: Text(time),
-            onTap: () => setState(() {
-              _playQueue = tracks.map((value) => Map<String, dynamic>.from(value as Map)).toList();
-              _selectedTrackIndex = entry.key;
-              _selectedTrack = track;
-            }),
+            onTap: () => context.read<PlayerCubit>().selectQueue(
+              tracks.map((value) => Map<String, dynamic>.from(value as Map)).toList(),
+              initialIndex: entry.key,
+            ),
           );
         }),
       ],
