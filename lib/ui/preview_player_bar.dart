@@ -24,19 +24,6 @@ class PreviewPlayerBar extends StatefulWidget {
 }
 
 class _PreviewPlayerBarState extends State<PreviewPlayerBar> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final queue = widget.queue.isEmpty ? [widget.track] : widget.queue;
-      context.read<PlayerCubit>().selectQueue(
-        queue,
-        initialIndex: widget.initialIndex,
-      );
-    });
-  }
-
   String? _spotifyUrl(Map<String, dynamic> track) {
     final external = track['external_urls'] as Map<String, dynamic>?;
     final isPlaylist = track['type'] == 'playlist';
